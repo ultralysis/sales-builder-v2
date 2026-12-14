@@ -1,0 +1,18 @@
+const KEPT_UPPER_CASE = new Set(['SKU', 'PIN', 'AYR']);
+
+/**
+ * Shows a client_config label in title case, for example "MY BRAND GROUP" as "My Brand Group".
+ * Underscores become spaces, and the acronyms SKU, PIN and AYR stay in upper case.
+ */
+export function formatLevelLabel(stored: string): string {
+  return stored
+    .replace(/_/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter((word) => word !== '')
+    .map((word) => {
+      const upper = word.toUpperCase();
+      return KEPT_UPPER_CASE.has(upper) ? upper : upper.charAt(0) + upper.slice(1).toLowerCase();
+    })
+    .join(' ');
+}

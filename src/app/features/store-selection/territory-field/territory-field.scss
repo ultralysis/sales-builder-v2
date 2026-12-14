@@ -1,0 +1,122 @@
+.territory {
+  display: grid;
+  grid-template-columns: minmax(250px, 1.2fr) minmax(220px, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.territory__control {
+  position: relative;
+}
+
+.territory__input {
+  padding-right: 44px;
+
+  &:not(:placeholder-shown) {
+    text-transform: uppercase;
+  }
+}
+
+// Decorative arrow; clicks pass through to the field, which opens the list.
+.territory__chevron {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  transform: translateY(-70%) rotate(45deg);
+  transition: transform 0.15s ease;
+  pointer-events: none;
+
+  &--open {
+    transform: translateY(-20%) rotate(225deg);
+  }
+}
+
+// The list opens directly under the input, over the content below it.
+.territory__popup {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  z-index: 20;
+  overflow: hidden;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  background: var(--page);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 16%);
+}
+
+.territory__list {
+  max-height: min(320px, 45vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.territory__option {
+  padding: 11px 14px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--row-hover);
+  }
+
+  &[data-active='true'] {
+    background: var(--green-tint);
+    box-shadow: inset 4px 0 0 var(--green-strong);
+  }
+
+  &[aria-selected='true'] {
+    color: var(--green-deep);
+  }
+}
+
+.territory__empty {
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.territory__code .sb-helper {
+  margin-bottom: 0;
+}
+
+.territory__remember {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--control-height);
+  margin-top: 23px;
+  font-size: 14px;
+  cursor: pointer;
+
+  input {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--green-strong);
+  }
+
+  small {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 650px) {
+  .territory {
+    grid-template-columns: 1fr;
+  }
+
+  .territory__remember {
+    margin-top: 0;
+  }
+}

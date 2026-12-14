@@ -20,7 +20,15 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
+            "outputPath": {
+              "base": "project",
+              "browser": ""
+            },
             "browser": "src/main.ts",
+            "index": {
+              "input": "src/index.html",
+              "output": "app.html"
+            },
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
             "assets": [
@@ -67,10 +75,18 @@
               "buildTarget": "sales-builder-v2:build:development"
             }
           },
-          "defaultConfiguration": "development"
+          "defaultConfiguration": "development",
+          "options": {
+            "proxyConfig": "proxy.conf.mjs"
+          }
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "setupFiles": [
+              "src/testing/jsdom-setup.ts"
+            ]
+          }
         }
       }
     }

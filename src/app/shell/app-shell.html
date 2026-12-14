@@ -1,0 +1,32 @@
+<header class="topbar">
+  <img class="topbar__logo" ngSrc="ultralysis-logo.png" width="148" height="44" alt="Ultralysis" priority />
+  <span class="topbar__divider" aria-hidden="true"></span>
+  <p class="topbar__title">
+    Sales Builder
+    @if (projectName(); as name) {
+      <span class="topbar__project">{{ name }}</span>
+    }
+  </p>
+  @if (project.state().status === 'ready') {
+    <sb-step-progress class="topbar__progress" [current]="currentStep()" />
+  }
+</header>
+
+<main id="main">
+  @switch (project.state().status) {
+    @case ('ready') {
+      <router-outlet />
+    }
+    @case ('loading') {
+      <p class="shell-loading" role="status">Loading project...</p>
+    }
+    @case ('missingLink') {
+      <sb-app-message [reason]="{ kind: 'missingLink' }" />
+    }
+    @case ('error') {
+      @if (errorOf(project.state()); as error) {
+        <sb-app-message [reason]="error" (retry)="project.retry()" />
+      }
+    }
+  }
+</main>

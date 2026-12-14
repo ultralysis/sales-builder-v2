@@ -1,0 +1,32 @@
+<nav aria-label="Progress">
+  <ol>
+    @for (item of items(); track item.id) {
+      <li [class]="'step step--' + item.state">
+        @switch (item.state) {
+          @case ('current') {
+            <span class="step__body" aria-current="step">
+              <span class="step__dot" aria-hidden="true"></span>
+              <span class="sr-only">Step {{ item.number }}: </span>{{ item.label }}
+            </span>
+          }
+          @case ('locked') {
+            <span class="step__body">
+              <span class="step__dot" aria-hidden="true"></span>
+              <span class="sr-only">Step {{ item.number }}: </span>{{ item.label }}
+              <span class="sr-only"> (not available yet)</span>
+            </span>
+          }
+          @default {
+            <a class="step__body" [routerLink]="['/', item.id]">
+              <span class="step__dot" aria-hidden="true"></span>
+              <span class="sr-only">Step {{ item.number }}: </span>{{ item.label }}
+              @if (item.state === 'done') {
+                <span class="sr-only"> (done)</span>
+              }
+            </a>
+          }
+        }
+      </li>
+    }
+  </ol>
+</nav>

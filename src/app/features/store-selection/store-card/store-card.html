@@ -1,0 +1,19 @@
+<label class="store-card" [class.store-card--selected]="selected()" data-testid="store-card">
+  <input class="store-card__radio" type="radio" [name]="group()" [checked]="selected()" (change)="choose.emit()" />
+  <span
+    class="store-card__badge"
+    data-testid="customer-badge"
+    aria-hidden="true"
+    [style.background-color]="badge().background"
+    [style.color]="badge().text"
+    >{{ monogram() }}</span
+  >
+  <span class="store-card__text">
+    <span class="store-card__customer">{{ store().customer }}</span>
+    <span class="store-card__name" data-testid="store-name">{{ store().name }}</span>
+    <span class="store-card__meta">Store {{ store().sno }}</span>
+  </span>
+  @if (selected()) {
+    <span class="store-card__check" aria-hidden="true">&#10003;</span>
+  }
+</label>

@@ -1,0 +1,72 @@
+## Purpose
+
+Defines how a user opens Sales Builder v2 for a project, how the 3-step progress is shown, and how the app behaves while loading and when the project or session is unavailable.
+
+## ADDED Requirements
+
+### Requirement: The app opens for one project from the URL
+The app SHALL read the project identifier from the `projectID` query parameter of the URL, in the same encrypted form the legacy Sales Builder links use.
+The app SHALL send that identifier unchanged with every backend request.
+The app SHALL load the project configuration before showing Step 1.
+
+#### Scenario: Valid project link
+- **WHEN** a user opens the app with a valid `projectID` and an active session
+- **THEN** the app shows a loading state, then Step 1 for that project with the project name in the top bar
+
+#### Scenario: Missing project identifier
+- **WHEN** a user opens the app without a `projectID` query parameter
+- **THEN** the app shows a message that the link is incomplete and asks the user to open Sales Builder from their portal, and makes no backend request
+
+#### Scenario: Project not found
+- **WHEN** the backend answers "project not found" for the configuration request
+- **THEN** the app shows a message that the project is unavailable, with no step content
+
+### Requirement: Expired or missing session is reported
+When the backend rejects a request because the user is not signed in, the app SHALL stop the current step and show a message asking the user to sign in again from their portal.
+The app SHALL NOT retry the rejected request automatically.
+
+#### Scenario: Session expired on load
+- **WHEN** the configuration request is rejected as unauthenticated
+- **THEN** the app shows the sign-in message and no step content
+
+#### Scenario: Session expired during Step 1
+- **WHEN** a store list request is rejected as unauthenticated
+- **THEN** the app replaces Step 1 with the sign-in message
+
+### Requirement: Backend failures are recoverable
+When a backend request fails for a reason other than authentication or an unknown project, the app SHALL show an error message in the affected area with a "Try again" action that repeats the request.
+
+#### Scenario: Store list fails
+- **WHEN** the store list request fails with a server error
+- **THEN** the store area shows an error with "Try again", and the territory field stays usable
+
+#### Scenario: Retry succeeds
+- **WHEN** the user presses "Try again" and the repeated request succeeds
+- **THEN** the store list appears and the error is gone
+
+### Requirement: Three-step progress is always visible
+The top bar SHALL show the three steps "Choose store", "Find uplift" and "Build story", with the current step marked as current for assistive technology.
+A step SHALL be reachable from the progress bar only when every earlier step is complete.
+
+#### Scenario: Starting state
+- **WHEN** Step 1 is shown and no store is chosen
+- **THEN** "Choose store" is marked current and "Find uplift" and "Build story" cannot be activated
+
+#### Scenario: After choosing a store
+- **WHEN** a store is chosen and the user continues
+- **THEN** "Find uplift" is marked current and "Choose store" can be activated to return to Step 1
+
+### Requirement: Steps not yet built show a placeholder
+Until Steps 2 and 3 are delivered, reaching either SHALL show a placeholder that names the chosen store and offers a way back to Step 1.
+
+#### Scenario: Continue from Step 1
+- **WHEN** the user continues with a chosen store
+- **THEN** the Step 2 placeholder shows the store's customer, name and number, and a "Change store" action returns to Step 1 with the store still selected
+
+### Requirement: The shell meets accessibility minimums
+The app shell and every step SHALL pass automated axe checks and meet WCAG 2.2 AA, including visible focus, colour contrast, and keyboard operation of every control.
+When the step changes, focus SHALL move to the new step's main heading.
+
+#### Scenario: Step change moves focus
+- **WHEN** the user continues from Step 1 to Step 2
+- **THEN** keyboard focus is on the Step 2 heading

@@ -1,0 +1,101 @@
+:host {
+  display: block;
+}
+
+.store-card {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 95px;
+  height: 100%;
+  padding: 13px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-md);
+  background: var(--page);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--row-hover);
+  }
+
+  &:has(.store-card__radio:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+.store-card--selected {
+  padding: 12px;
+  border: 2px solid var(--selected);
+  background: var(--green-tint);
+
+  &:hover {
+    background: var(--green-tint);
+  }
+}
+
+// Invisible but covering the card: focusable and operable with the keyboard, and when focus moves to it
+// the browser scrolls the whole card into view.
+.store-card__radio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.store-card__badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-md);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.store-card__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.store-card__customer {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.store-card__name {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.store-card__meta {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.store-card__check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--selected);
+  color: var(--on-green);
+  font-weight: 700;
+}

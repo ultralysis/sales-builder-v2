@@ -1,0 +1,63 @@
+<div class="territory">
+  <div class="territory__code">
+    <label class="sb-field-label" for="territory-code">Territory code</label>
+    <div class="territory__control">
+      <input
+        id="territory-code"
+        class="sb-input territory__input"
+        type="text"
+        ngCombobox
+        #combobox="ngCombobox"
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+        placeholder="Type or choose a code"
+        aria-describedby="territory-help"
+        [attr.aria-invalid]="unknown() ? 'true' : null"
+        [value]="text()"
+        (valueChange)="text.set($event)"
+        [(expanded)]="expanded"
+        (click)="open()"
+      />
+      <span class="territory__chevron" [class.territory__chevron--open]="expanded()" aria-hidden="true"></span>
+
+      <ng-template ngComboboxPopup [combobox]="combobox">
+        <div class="territory__popup">
+          @if (suggestions().length === 0) {
+            <p class="territory__empty">No territory matches "{{ text().trim() }}".</p>
+          }
+          <div
+            #listbox="ngListbox"
+            ngListbox
+            ngComboboxWidget
+            class="territory__list"
+            aria-label="Territory codes"
+            focusMode="activedescendant"
+            selectionMode="explicit"
+            [tabindex]="-1"
+            [activeDescendant]="listbox.activeDescendant()"
+            [(value)]="chosen"
+            (click)="commit()"
+            (keydown.enter)="commit()"
+          >
+            @for (code of suggestions(); track code) {
+              <div class="territory__option" ngOption [value]="code" [label]="code">{{ code }}</div>
+            }
+          </div>
+        </div>
+      </ng-template>
+    </div>
+    <p id="territory-help" class="sb-helper">Type part of your territory code, or choose it from the list.</p>
+
+    <div class="cdk-visually-hidden" aria-live="polite">
+      {{ expanded() && suggestions().length === 0 ? 'No territory matches ' + text().trim() : '' }}
+    </div>
+  </div>
+  <label class="territory__remember">
+    <input type="checkbox" [checked]="remember()" (change)="onRememberChange($event)" />
+    <span>
+      Remember this territory on this tablet
+      <small>Only saved in this browser</small>
+    </span>
+  </label>
+</div>

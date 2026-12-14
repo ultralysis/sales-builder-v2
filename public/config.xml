@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Read by AccessebilityChecker::advanceSecureCheck from index.php, as in sales-builder/projectv5/config.xml.
+     development stays false outside local legacy development, so the projectID from the link is used. -->
+<root>
+ <project>
+  <development>false</development>
+  <projectID></projectID>
+  <accountID></accountID>
+ </project>
+</root>

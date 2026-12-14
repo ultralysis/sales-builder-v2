@@ -1,0 +1,197 @@
+import { TestBed } from '@angular/core/testing';
+import { HttpBackend, HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { firstValueFrom, Observable, throwError } from 'rxjs';
+import { ApiFailure } from './api-error';
+import { TabappV2Client } from './tabapp-v2-client';
+
+const PROJECT = 'MHJzNTM3TVkvblFk+Ojq3EXO84yUmml/DViFzcQlr==';
+
+function setUp() {
+  TestBed.configureTestingModule({
+    providers: [provideHttpClient(), provideHttpClientTesting()],
+  });
+  return {
+    client: TestBed.inject(TabappV2Client),
+    http: TestBed.inject(HttpTestingController),
+  };
+}
+
+async function failureOf(promise: Promise<unknown>): Promise<ApiFailure> {
+  try {
+    await promise;
+  } catch (error) {
+    if (error instanceof ApiFailure) return error;
+    throw error;
+  }
+  throw new Error('Expected the request to fail');
+}
+
+describe('TabappV2Client', () => {
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+  it('requests the project configuration with the fixed parameters first', async () => {
+    const { client, http } = setUp();
+    const result = firstValueFrom(client.projectConfig(PROJECT));
+
+    const req = http.expectOne(() => true);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.urlWithParams).toBe(
+      '/comphp/index.php?destination=tabappv2%5CProjectConfig&projectType=sales-builder&v=v4' +
+        '&projectID=MHJzNTM3TVkvblFk%2BOjq3EXO84yUmml/DViFzcQlr==&VeryFirstRequest=true',
+    );
+    expect(req.request.redirect).toBe('manual');
+    req.flush(JSON.stringify({ ok: true, data: { projectName: 'Ferrero Master' } }));
+
+    expect(await result).toEqual({ projectName: 'Ferrero Master' });
+  });
+
+  it('asks comphp to re-read the project settings only on the project configuration request', async () => {
+    const { client, http } = setUp();
+
+    const territories = firstValueFrom(client.territories(PROJECT));
+    const territoriesReq = http.expectOne(() => true);
+    expect(territoriesReq.request.params.has('VeryFirstRequest')).toBe(false);
+    territoriesReq.flush(JSON.stringify({ ok: true, data: { territories: [], customers: [] } }));
+    await territories;
+
+    const stores = firstValueFrom(client.stores(PROJECT, { territory: 'RDM23010' }));
+    const storesReq = http.expectOne(() => true);
+    expect(storesReq.request.params.has('VeryFirstRequest')).toBe(false);
+    storesReq.flush(JSON.stringify({ ok: true, data: { stores: [], customers: [], truncated: false } }));
+    await stores;
+  });
+
+  it('sends store inputs in alphabetical order after the fixed parameters and skips empty ones', async () => {
+    const { client, http } = setUp();
+    const result = firstValueFrom(client.stores(PROJECT, { territory: 'RDM23010', q: 'leeds', customer: 3 }));
+    const req = http.expectOne(() => true);
+    expect(req.request.urlWithParams).toMatch(
+      /destination=tabappv2%5CStores&projectType=sales-builder&v=v4&projectID=[^&]+&customer=3&q=leeds&territory=RDM23010$/,
+    );
+    req.flush(JSON.stringify({ ok: true, data: { stores: [], customers: [], truncated: false } }));
+    await result;
+
+    const second = firstValueFrom(client.stores(PROJECT, { territory: undefined, q: undefined, customer: undefined }));
+    const req2 = http.expectOne(() => true);
+    expect(req2.request.urlWithParams).toMatch(/projectID=[^&]+$/);
+    req2.flush(JSON.stringify({ ok: true, data: { stores: [], customers: [], truncated: false } }));
+    await second;
+  });
+
+  it('maps a validation envelope to a validation failure naming the parameter', async () => {
+    const { client, http } = setUp();
+    const result = firstValueFrom(client.stores(PROJECT, { territory: 'XYZ' }));
+    http.expectOne(() => true).flush(
+      JSON.stringify({ ok: false, error: { code: 'VALIDATION', message: 'Unknown territory', param: 'territory' } }),
+      { status: 400, statusText: 'Bad Request' },
+    );
+
+    const failure = await failureOf(result);
+    expect(failure.error).toEqual({ kind: 'validation', message: 'Unknown territory', param: 'territory' });
+  });
+
+  it('reads the error from the body even when a cache replay answers with status 200', async () => {
+    const { client, http } = setUp();
+    const result = firstValueFrom(client.projectConfig(PROJECT));
+    http.expectOne(() => true).flush(
+      JSON.stringify({ ok: false, error: { code: 'PROJECT_NOT_FOUND', message: 'No such project' } }),
+    );
+
+    expect((await failureOf(result)).error).toEqual({ kind: 'projectNotFound', message: 'No such project' });
+  });
+
+  it('maps a configuration error with the missing setting', async () => {
+    const { client, http } = setUp();
+    const result = firstValueFrom(client.projectConfig(PROJECT));
+    http.expectOne(() => true).flush(
+      JSON.stringify({
+        ok: false,
+        error: { code: 'CONFIG_INVALID', message: 'No chart levels', setting: 'level_to_chart_settings' },
+      }),
+      { status: 500, statusText: 'Server Error' },
+    );
+
+    expect((await failureOf(result)).error).toEqual({
+      kind: 'configInvalid',
+      message: 'No chart levels',
+      setting: 'level_to_chart_settings',
+    });
+  });
+
+  it('maps a server envelope and a non-JSON error body to a server failure', async () => {
+    const { client, http } = setUp();
+    const first = firstValueFrom(client.projectConfig(PROJECT));
+    http.expectOne(() => true).flush(
+      JSON.stringify({ ok: false, error: { code: 'SERVER', message: 'Database unavailable' } }),
+      { status: 500, statusText: 'Server Error' },
+    );
+    expect((await failureOf(first)).error).toEqual({ kind: 'server', message: 'Database unavailable' });
+
+    const second = firstValueFrom(client.projectConfig(PROJECT));
+    http.expectOne(() => true).flush('Fatal error', { status: 500, statusText: 'Server Error' });
+    expect((await failureOf(second)).error.kind).toBe('server');
+  });
+
+  it('treats a successful response that is not JSON as a lost session', async () => {
+    const { client, http } = setUp();
+    const result = firstValueFrom(client.projectConfig(PROJECT));
+    http.expectOne(() => true).flush('<!DOCTYPE html><html><body>Sign in</body></html>');
+
+    expect((await failureOf(result)).error).toEqual({ kind: 'unauthenticated' });
+  });
+
+  it("maps comphp's injection filter page to a validation failure for the named parameter", async () => {
+    const { client, http } = setUp();
+    const result = firstValueFrom(client.stores(PROJECT, { q: 'stoke or trent' }));
+    http.expectOne(() => true).flush("Invalid Input: q = <font color='red'>stoke or trent</font>");
+
+    expect((await failureOf(result)).error).toEqual({
+      kind: 'validation',
+      message: 'The text contains words that cannot be searched.',
+      param: 'q',
+    });
+  });
+
+  it("maps comphp's own JSON error and maintenance answers to server failures", async () => {
+    const { client, http } = setUp();
+    const crashed = firstValueFrom(client.projectConfig(PROJECT));
+    http.expectOne(() => true).flush(JSON.stringify({ customErrors: { displayMessage: 'Something went wrong' } }));
+    expect((await failureOf(crashed)).error.kind).toBe('server');
+
+    const maintenance = firstValueFrom(client.projectConfig(PROJECT));
+    http.expectOne(() => true).flush(JSON.stringify({ access: 'maintainance' }));
+    expect((await failureOf(maintenance)).error).toEqual({
+      kind: 'server',
+      message: 'This project is being updated. Please try again later.',
+    });
+  });
+
+  it('maps a network failure to a network error', async () => {
+    const { client, http } = setUp();
+    const result = firstValueFrom(client.projectConfig(PROJECT));
+    http.expectOne(() => true).error(new ProgressEvent('error'), { status: 0, statusText: '' });
+
+    expect((await failureOf(result)).error).toEqual({ kind: 'network' });
+  });
+});
+
+describe('TabappV2Client with a redirecting backend', () => {
+  it('maps the sign-in redirect (an opaque redirect) to a lost session', async () => {
+    class RedirectingBackend implements HttpBackend {
+      handle(): Observable<never> {
+        return throwError(
+          () => new HttpErrorResponse({ status: 0, statusText: '', responseType: 'opaqueredirect' }),
+        );
+      }
+    }
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), { provide: HttpBackend, useClass: RedirectingBackend }],
+    });
+    const client = TestBed.inject(TabappV2Client);
+
+    expect((await failureOf(firstValueFrom(client.projectConfig(PROJECT)))).error).toEqual({
+      kind: 'unauthenticated',
+    });
+  });
+});

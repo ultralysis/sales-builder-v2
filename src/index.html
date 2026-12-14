@@ -2,9 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>SalesBuilderV2</title>
-  <base href="/">
+  <title>Sales Builder</title>
+  <!-- No <base href>: routing uses the hash, and a base URL would make the router's URL updates drop
+       the query string, where projectID lives. Asset paths stay relative to this page. -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
 </head>
 <body>

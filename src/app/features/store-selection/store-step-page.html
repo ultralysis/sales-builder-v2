@@ -1,0 +1,136 @@
+<header class="page-intro">
+  <div>
+    <p class="page-intro__eyebrow">Step 1 - Choose store</p>
+    <h1>Choose your store</h1>
+    <p class="page-intro__lead">
+      @if (hasTerritory()) {
+        Start with your territory, then find the store where you spotted a sales uplift.
+      } @else {
+        Find the store where you spotted a sales uplift.
+      }
+    </p>
+  </div>
+  @if (hasTerritory()) {
+    <p class="page-intro__note">A remembered territory stays on this tablet only.</p>
+  }
+</header>
+
+<section class="sb-panel" aria-labelledby="find-store-title">
+  <div class="sb-panel__head">
+    <h2 id="find-store-title">Find your store</h2>
+    <p>Search by store name, store number or customer.</p>
+  </div>
+  <div class="sb-panel__body">
+    @if (territoriesFailed()) {
+      <div class="area-error" role="alert">
+        <p>Sales Builder could not load the territories for this project.</p>
+        <button type="button" class="sb-button" (click)="retryTerritories()">Try again</button>
+      </div>
+    } @else if (hasTerritory()) {
+      <sb-territory-field
+        [codes]="territoryCodes()"
+        [text]="state.territoryText()"
+        (textChange)="onTerritoryText($event)"
+        [remember]="state.remember()"
+        (rememberChange)="onRememberChange($event)"
+        [unknown]="storeArea() === 'unknownTerritory'"
+      />
+    }
+
+    @if (showStoreTools()) {
+      <div class="store-tools">
+        <div>
+          <label class="sb-field-label" for="store-search">Search stores</label>
+          <input
+            id="store-search"
+            class="sb-input"
+            type="search"
+            autocomplete="off"
+            placeholder="Store name, number or customer"
+            [attr.aria-describedby]="isSearchMode() ? 'store-search-help' : null"
+            [value]="state.searchText()"
+            (input)="onSearchInput($event)"
+          />
+          @if (isSearchMode()) {
+            <p id="store-search-help" class="sb-helper">
+              Type at least {{ minSearchLength() }} characters of the store name, number or customer.
+            </p>
+          }
+        </div>
+        <div>
+          <label class="sb-field-label" for="customer-filter">Customer</label>
+          <select id="customer-filter" class="sb-input" (change)="onCustomerChange($event)">
+            <option value="" [selected]="state.customer() === null">All customers</option>
+            @for (customer of customers(); track customer.gid) {
+              <option [value]="customer.gid" [selected]="state.customer() === customer.gid">{{ customer.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    }
+
+    <div class="store-area" data-testid="store-area">
+      @switch (storeArea()) {
+        @case ('storesError') {
+          <div class="area-error" role="alert">
+            @if (refusedMessage(); as message) {
+              <p>{{ message }}</p>
+            } @else {
+              <p>Sales Builder could not load the stores. Check your connection and try again.</p>
+              <button type="button" class="sb-button" (click)="retryStores()">Try again</button>
+            }
+          </div>
+        }
+        @case ('loadingTerritories') {
+          <p class="store-area__message" role="status">Loading territories...</p>
+        }
+        @case ('enterTerritory') {
+          <p class="store-area__message" role="status">Enter a territory code above to see its stores.</p>
+        }
+        @case ('chooseTerritory') {
+          <p class="store-area__message" role="status">Choose your territory from the list to see its stores.</p>
+        }
+        @case ('unknownTerritory') {
+          <p class="store-area__message" role="status">
+            No territory matches "{{ state.territoryText().trim() }}". Check the code and try again.
+          </p>
+        }
+        @case ('typeMore') {
+          <p class="store-area__message" role="status">
+            Type at least {{ minSearchLength() }} characters to search for a store.
+          </p>
+        }
+        @case ('loading') {
+          <p class="store-area__message" role="status">{{ isSearchMode() ? 'Searching...' : 'Loading stores...' }}</p>
+        }
+        @case ('noMatches') {
+          <p class="store-area__message" role="status">
+            No stores match your search. Try clearing the search or choosing all customers.
+          </p>
+        }
+        @case ('list') {
+          @if (truncated()) {
+            <p class="store-area__note" role="status">
+              Showing the first {{ visibleStores().length }} matching stores. Type more of the name or number for a
+              more specific search.
+            </p>
+          } @else {
+            <p class="sr-only" role="status">{{ visibleStores().length }} stores shown</p>
+          }
+          <div class="store-grid" role="radiogroup" aria-label="Stores">
+            @for (store of visibleStores(); track storeKey(store)) {
+              <sb-store-card
+                [store]="store"
+                group="store"
+                [selected]="isSelected(store)"
+                (choose)="flow.chooseStore(store)"
+              />
+            }
+          </div>
+        }
+      }
+    </div>
+
+    <sb-selected-store-bar [store]="flow.store()" (continue)="continueWithStore()" />
+  </div>
+</section>

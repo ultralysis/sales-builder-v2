@@ -1,24 +1,14 @@
+import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
-import { App } from './app';
+import { openApp, resetLocation } from '../testing/open-app';
 
-describe('App', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [App],
-    })
-      .compileComponents();
-  });
+describe('app routes', () => {
+  afterEach(resetLocation);
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
+  it('redirects the root path to Step 1', async () => {
+    const { root } = await openApp('/');
 
-  it('should render title', async () => {
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, sales-builder-v2');
+    expect(TestBed.inject(Location).path()).toBe('/store');
+    expect(root.querySelector('h1')?.textContent).toContain('Choose your store');
   });
 });
