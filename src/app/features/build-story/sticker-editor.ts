@@ -2,6 +2,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { BuildStoryState } from './build-story-state';
 import { Box, SLIDE_HEIGHT, SLIDE_WIDTH, StickerKind, StickerPlacement } from './slide';
 import { MAX_STICKERS, STICKER_NAMES } from './stickers';
+import { newUuid } from '../../shared/ids/uuid';
 
 const MOVE_STEP = 20;
 
@@ -127,7 +128,7 @@ export class StickerEditor {
     const frame = this.frame();
     const count = this.state.inputs().stickers.length;
     const sticker: StickerPlacement = {
-      id: crypto.randomUUID(),
+      id: newUuid(),
       kind,
       x: Math.round(frame.x + frame.w - 70 - count * 30),
       y: Math.round(frame.y + 70 + count * 30),

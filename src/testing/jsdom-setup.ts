@@ -14,3 +14,7 @@ HTMLCanvasElement.prototype.getContext = function getContext() {
 HTMLCanvasElement.prototype.toDataURL = function toDataURL(type = 'image/png') {
   return `data:${type};base64,UkVDT1JERUQ=`;
 };
+
+// The app is also served over plain HTTP (http://ult.loc), where browsers leave out secure-context
+// features such as crypto.randomUUID. Tests run without it too, so a direct use fails here first.
+Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true });

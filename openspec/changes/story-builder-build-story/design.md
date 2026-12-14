@@ -78,4 +78,5 @@ Seams confirmed by the user on 2026-12-14:
 - [Tablet browsers may still block a download started after asynchronous work] → pptxgenjs is preloaded; a blocked download falls back to a "ready" link the user taps.
 - [Large photos use memory on older tablets] → Decode once, downsize to 1600 px, and reuse the processed canvas for both renderers.
 - [The save table must exist on each server before release] → The SQL file is part of the release steps in `docs/local-setup.md`; until it runs, saves fail visibly and downloads still work.
+- [Secure-context features (such as `crypto.randomUUID`) are missing when the app is served over plain HTTP, as on `http://ult.loc`; found in the browser on 2026-12-14, where Step 3 stayed empty] → IDs come from `shared/ids/uuid.ts` on `crypto.getRandomValues`, and the test setup removes `crypto.randomUUID` so tests run like the plain-HTTP portal.
 - [pptxgenjs adds about 2.6 MB unpacked] → Loaded only by Step 3 through a dynamic import, so Steps 1 and 2 do not download it.

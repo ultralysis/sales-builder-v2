@@ -3,6 +3,7 @@ import { StorySave } from '../../core/api/tabapp-v2.types';
 import { Adjustments, CENTRED, Framing, LoadedPhoto, NEUTRAL } from './photo';
 import { PresetId } from './presets';
 import { defaultInputs, StoryInputs } from './slide';
+import { newUuid } from '../../shared/ids/uuid';
 
 export interface Feedback {
   activationSource: string;
@@ -47,7 +48,7 @@ export class BuildStoryState {
   openFor(activityKey: string): void {
     if (this.activityKey() === activityKey) return;
     this.activityKey.set(activityKey);
-    this.storyId.set(crypto.randomUUID());
+    this.storyId.set(newUuid());
     this.revision.set(0);
     this.inputs.set(defaultInputs());
     this.preset.set('none');
