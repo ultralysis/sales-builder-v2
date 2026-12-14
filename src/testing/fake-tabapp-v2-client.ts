@@ -4,6 +4,8 @@ import {
   LevelItemsQuery,
   LevelItemsResult,
   ProjectConfig,
+  SaveStoryResult,
+  StorySave,
   StoresQuery,
   StoresResult,
   StoreWeeksQuery,
@@ -30,13 +32,14 @@ export interface StoresCall {
  * Each handler can be replaced per test; calls are recorded.
  */
 export class FakeTabappV2Client
-  implements Pick<TabappV2Client, 'projectConfig' | 'territories' | 'stores' | 'storeWeeks' | 'levelItems'>
+  implements Pick<TabappV2Client, 'projectConfig' | 'territories' | 'stores' | 'storeWeeks' | 'levelItems' | 'saveStory'>
 {
   readonly configCalls: string[] = [];
   readonly territoryCalls: string[] = [];
   readonly storeCalls: StoresCall[] = [];
   readonly weekCalls: { projectId: string; query: StoreWeeksQuery }[] = [];
   readonly itemCalls: { projectId: string; query: LevelItemsQuery }[] = [];
+  readonly saveCalls: { projectId: string; story: StorySave; storyId: string; revision: number }[] = [];
 
   onProjectConfig: (projectId: string) => Observable<ProjectConfig> = () => of(TERRITORY_CONFIG);
   onTerritories: (projectId: string) => Observable<TerritoriesResult> = () =>
@@ -52,6 +55,14 @@ export class FakeTabappV2Client
   /** Every level of every store lists the sample brands. */
   onLevelItems: (projectId: string, query: LevelItemsQuery) => Observable<LevelItemsResult> = () =>
     of({ items: sampleBrandItems() });
+
+  /** Saves succeed and answer the revision sent. */
+  onSaveStory: (projectId: string, story: StorySave, storyId: string, revision: number) => Observable<SaveStoryResult> = (
+    _id,
+    _story,
+    storyId,
+    revision,
+  ) => of({ storyId, revision });
 
   projectConfig(projectId: string): Observable<ProjectConfig> {
     this.configCalls.push(projectId);
@@ -76,6 +87,11 @@ export class FakeTabappV2Client
   levelItems(projectId: string, query: LevelItemsQuery): Observable<LevelItemsResult> {
     this.itemCalls.push({ projectId, query });
     return this.onLevelItems(projectId, query);
+  }
+
+  saveStory(projectId: string, story: StorySave, storyId: string, revision: number): Observable<SaveStoryResult> {
+    this.saveCalls.push({ projectId, story, storyId, revision });
+    return this.onSaveStory(projectId, story, storyId, revision);
   }
 }
 

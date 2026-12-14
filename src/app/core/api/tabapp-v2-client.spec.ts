@@ -244,4 +244,22 @@ describe('TabappV2Client with a redirecting backend', () => {
 
     expect(await result).toEqual({ items });
   });
+
+  it('saves a story by POST with a JSON body, the story ID and revision in the URL', async () => {
+    const { client, http } = setUp();
+    const story = { customer: 2, store: '4740', headline: 'Up 54%' } as unknown as Parameters<TabappV2Client['saveStory']>[1];
+    const result = firstValueFrom(client.saveStory(PROJECT, story, '3f1c2a4e-8b7d-4c21-9e5f-0a1b2c3d4e5f', 2));
+
+    const req = http.expectOne(() => true);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.urlWithParams).toBe(
+      '/comphp/index.php?destination=tabappv2%5CSaveStory&projectType=sales-builder&v=v4' +
+        '&projectID=MHJzNTM3TVkvblFk%2BOjq3EXO84yUmml/DViFzcQlr==&revision=2&storyId=3f1c2a4e-8b7d-4c21-9e5f-0a1b2c3d4e5f',
+    );
+    expect(req.request.headers.get('Content-Type')).toBe('application/json');
+    expect(req.request.body).toBe(JSON.stringify(story));
+    req.flush(JSON.stringify({ ok: true, data: { storyId: '3f1c2a4e-8b7d-4c21-9e5f-0a1b2c3d4e5f', revision: 2 } }));
+
+    expect(await result).toEqual({ storyId: '3f1c2a4e-8b7d-4c21-9e5f-0a1b2c3d4e5f', revision: 2 });
+  });
 });

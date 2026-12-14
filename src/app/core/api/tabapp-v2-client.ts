@@ -8,6 +8,8 @@ import {
   LevelItemsQuery,
   LevelItemsResult,
   ProjectConfig,
+  SaveStoryResult,
+  StorySave,
   StoresQuery,
   StoresResult,
   StoreWeeksQuery,
@@ -70,7 +72,19 @@ export class TabappV2Client {
     });
   }
 
+  /**
+   * Saves a finished story. The story ID and revision go in the URL, which is all comphp's response
+   * cache keys on, so a cached answer can only be for this very save; the texts go in a JSON body.
+   */
+  saveStory(projectId: string, story: StorySave, storyId: string, revision: number): Observable<SaveStoryResult> {
+    return this.request<SaveStoryResult>('POST', 'SaveStory', projectId, { storyId, revision }, JSON.stringify(story));
+  }
+
   private get<T>(resource: string, projectId: string, inputs: Inputs): Observable<T> {
+    return this.request<T>('GET', resource, projectId, inputs);
+  }
+
+  private request<T>(method: 'GET' | 'POST', resource: string, projectId: string, inputs: Inputs, body?: string): Observable<T> {
     let params = new HttpParams()
       .set('destination', `tabappv2\\${resource}`)
       .set('projectType', 'sales-builder')
@@ -85,10 +99,14 @@ export class TabappV2Client {
       }
     }
 
-    return this.http
-      .get(this.baseUrl, { params, responseType: 'text', redirect: 'manual', credentials: 'same-origin' })
+    const options = { params, responseType: 'text' as const, redirect: 'manual' as const, credentials: 'same-origin' as const };
+    const response =
+      method === 'GET'
+        ? this.http.get(this.baseUrl, options)
+        : this.http.post(this.baseUrl, body ?? '', { ...options, headers: { 'Content-Type': 'application/json' } });
+    return response
       .pipe(
-        map((body) => unwrap<T>(parseEnvelope<T>(body) ?? fail(errorFromPage(body)))),
+        map((text) => unwrap<T>(parseEnvelope<T>(text) ?? fail(errorFromPage(text)))),
         catchError((error: unknown) => throwError(() => toFailure(error))),
       );
   }

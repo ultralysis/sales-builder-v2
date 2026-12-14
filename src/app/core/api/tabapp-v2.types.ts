@@ -95,6 +95,40 @@ export interface LevelItemsResult {
   items: LevelItem[];
 }
 
+/** The body of a story save (SaveStory); see the stories table for where each value goes. */
+export interface StorySave {
+  customer: number;
+  store: string;
+  storeName: string;
+  customerName: string;
+  week: { year: number; week: number; endDate: string };
+  metric: 'value' | 'units';
+  level: string | null;
+  items: readonly string[];
+  window: number | null;
+  figures: { beforeAverage: number; afterAverage: number; upliftPercent: number | null; addedValue: number | null };
+  preset: string;
+  layout: string;
+  slideTitle: string;
+  actionText: string;
+  headline: string;
+  extraAnswer: string;
+  caption: string;
+  stickerCount: number;
+  downloads: readonly ('png' | 'pptx')[];
+  feedback: {
+    activationSource: string;
+    challenges: string;
+    ratings: { recommend: number; ease: number; uplift: number };
+  };
+}
+
+export interface SaveStoryResult {
+  storyId: string;
+  /** The revision now stored, which is newer than or equal to the one sent. */
+  revision: number;
+}
+
 export type Envelope<T> =
   | { ok: true; data: T }
   | { ok: false; error: { code: string; message?: string; param?: string; setting?: string } };

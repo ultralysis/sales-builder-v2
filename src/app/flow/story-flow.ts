@@ -42,15 +42,17 @@ export interface Activity {
 export class StoryFlow {
   private readonly chosenStore = signal<Store | null>(null);
   private readonly chosenActivity = signal<Activity | null>(null);
+  private readonly downloaded = signal(false);
 
   readonly store = this.chosenStore.asReadonly();
   readonly activity = this.chosenActivity.asReadonly();
+  /** Step 3 is complete once its slide was downloaded for the current activity. */
+  readonly storyDownloaded = this.downloaded.asReadonly();
 
-  /** Step 3 has nothing to complete until it is built. */
   private readonly complete = computed<Record<StepId, boolean>>(() => ({
     store: this.chosenStore() !== null,
     uplift: this.chosenStore() !== null && this.chosenActivity() !== null,
-    story: false,
+    story: this.chosenActivity() !== null && this.downloaded(),
   }));
 
   /** The last step that may be entered now. */
@@ -68,12 +70,18 @@ export class StoryFlow {
     const before = this.chosenStore();
     if (store === null || before === null || store.gid !== before.gid || store.sno !== before.sno) {
       this.chosenActivity.set(null);
+      this.downloaded.set(false);
     }
     this.chosenStore.set(store);
   }
 
   useActivity(activity: Activity): void {
+    if (this.chosenActivity() !== activity) this.downloaded.set(false);
     this.chosenActivity.set(activity);
+  }
+
+  markStoryDownloaded(): void {
+    this.downloaded.set(true);
   }
 
   canEnter(step: StepId): boolean {

@@ -1,0 +1,196 @@
+<header class="page-intro">
+  <div>
+    <p class="page-intro__eyebrow">Step 3 - Build story</p>
+    <h1>Make it a story worth sharing</h1>
+    <p class="page-intro__lead">Your sales data is already in place. Add the human detail and choose the look.</p>
+  </div>
+  <p class="page-intro__note" data-testid="activity-note">{{ activityNote() }}</p>
+</header>
+
+@if (slide(); as slide) {
+  <div class="story">
+    <section class="story__preview" aria-labelledby="preview-title">
+      <h2 id="preview-title" class="sr-only">Slide preview</h2>
+      <sb-slide-preview
+        [slide]="slide"
+        [images]="images()"
+        [layout]="inputs().layout"
+        [photoName]="state.photo()?.name ?? null"
+        [captionPlacement]="inputs().captionPlacement"
+        (moveSticker)="moveSticker($event)"
+      />
+    </section>
+
+    <section class="sb-panel story__editor" aria-labelledby="editor-title">
+      <div class="sb-panel__head">
+        <h2 id="editor-title">Tell the story</h2>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Story editor">
+        @for (t of tabs; track t.id) {
+          <button
+            type="button"
+            role="tab"
+            class="tabs__tab"
+            [id]="'tab-' + t.id"
+            [attr.aria-selected]="tab() === t.id"
+            [attr.aria-controls]="'panel-' + t.id"
+            [tabIndex]="tab() === t.id ? 0 : -1"
+            (click)="tab.set(t.id)"
+            (keydown)="onTabKeydown($event)"
+          >
+            {{ t.label }}
+          </button>
+        }
+      </div>
+      @if (tab() === 'feedback') {
+        <div class="sb-panel__body" role="tabpanel" id="panel-feedback" aria-labelledby="tab-feedback">
+          <sb-feedback-form />
+        </div>
+      } @else {
+      <div class="sb-panel__body editor" role="tabpanel" id="panel-slide" aria-labelledby="tab-slide">
+        <div class="field">
+          <span class="sb-field-label" id="layout-label">Slide layout</span>
+          <div class="segmented" role="group" aria-labelledby="layout-label">
+            @for (layout of layouts; track layout.id) {
+              <button type="button" [attr.aria-pressed]="inputs().layout === layout.id" (click)="chooseLayout(layout.id)">
+                {{ layout.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="sb-field-label" for="preset">Preset template</label>
+          <select id="preset" class="sb-input" [value]="state.preset()" (change)="choosePreset($event)" aria-describedby="preset-description">
+            @for (option of presets; track option.id) {
+              <option [value]="option.id" [selected]="option.id === state.preset()">{{ option.name }} - {{ option.summary }}</option>
+            }
+          </select>
+          <p class="sb-helper" id="preset-description" data-testid="preset-description">{{ preset().description }}</p>
+        </div>
+
+        <sb-photo-editor
+          [afterPhoto]="preset().afterPhoto"
+          [label]="preset().photoLabel"
+          [help]="preset().photoHelp"
+          [required]="preset().beforePhotoRequired"
+          [framed]="framedPhoto()"
+        />
+
+        <sb-caption-editor [example]="preset().captionExample" />
+
+        <sb-sticker-editor [frame]="slide.photo" />
+
+        <div class="field">
+          <label class="sb-field-label" for="slide-title">Slide title</label>
+          <div class="field__row">
+            <input
+              id="slide-title"
+              class="sb-input"
+              type="text"
+              [maxLength]="limits.slideTitle"
+              [value]="inputs().slideTitle"
+              (input)="onText('slideTitle', $event)"
+              aria-describedby="slide-title-left"
+            />
+            <button type="button" class="sb-button" (click)="resetTitle()">Reset title</button>
+          </div>
+          <p class="sb-helper" id="slide-title-left">{{ left('slideTitle', inputs().slideTitle) }}</p>
+        </div>
+
+        <div class="field">
+          <label class="sb-field-label" for="action-text">{{ preset().actionQuestion }}</label>
+          <textarea
+            id="action-text"
+            class="sb-input"
+            rows="3"
+            [maxLength]="limits.actionText"
+            [placeholder]="preset().actionExample"
+            [value]="inputs().actionText"
+            (input)="onText('actionText', $event)"
+            aria-describedby="action-text-left"
+          ></textarea>
+          <p class="sb-helper" id="action-text-left">{{ left('actionText', inputs().actionText) }}</p>
+        </div>
+
+        @if (preset().extraQuestion) {
+          <div class="field">
+            <label class="sb-field-label" for="extra-answer">{{ preset().extraQuestion }}</label>
+            <textarea
+              id="extra-answer"
+              class="sb-input"
+              rows="2"
+              placeholder="Add a little more detail."
+              [maxLength]="limits.extraAnswer"
+              [value]="state.extraAnswer()"
+              (input)="onExtraAnswer($event)"
+              aria-describedby="extra-answer-help"
+            ></textarea>
+            <p class="sb-helper" id="extra-answer-help">Saved with the story; not shown on the slide. {{ left('extraAnswer', state.extraAnswer()) }}</p>
+          </div>
+        }
+
+        <div class="field">
+          <label class="sb-field-label" for="headline">Headline</label>
+          <input
+            id="headline"
+            class="sb-input"
+            type="text"
+            placeholder="Add a headline"
+            [maxLength]="limits.headline"
+            [value]="inputs().headline"
+            (input)="onText('headline', $event)"
+            aria-describedby="headline-left"
+          />
+          <p class="sb-helper" id="headline-left" data-testid="headline-left">{{ left('headline', inputs().headline) }}</p>
+        </div>
+      </div>
+      }
+    </section>
+  </div>
+
+  <section class="sb-panel downloads" aria-labelledby="downloads-title">
+    <div class="sb-panel__head">
+      <h2 id="downloads-title">Share your story</h2>
+    </div>
+    <div class="sb-panel__body downloads__body">
+      <div class="downloads__buttons">
+        <button type="button" class="sb-button sb-button--primary" (click)="downloadPng()">Download slide PNG</button>
+        <button type="button" class="sb-button sb-button--primary" [disabled]="writingPptx()" (click)="downloadPptx()">
+          {{ writingPptx() ? 'Writing the PowerPoint...' : 'Download PowerPoint' }}
+        </button>
+      </div>
+      @if (state.pptxReady(); as ready) {
+        @if (ready.url) {
+          <p class="sb-helper" data-testid="pptx-ready">
+            If the PowerPoint did not download, <a [href]="ready.url" [attr.download]="ready.fileName">download it here</a>.
+          </p>
+        } @else {
+          <p class="sb-helper" data-testid="pptx-ready">Your PowerPoint is ready.</p>
+        }
+      }
+      <div class="downloads__status" role="status" data-testid="save-area">
+        @if (downloadError()) {
+          <p class="downloads__error">{{ downloadError() }}</p>
+        }
+        @switch (state.saveStatus()) {
+          @case ('saving') {
+            <p data-testid="save-status">Saving your story...</p>
+          }
+          @case ('saved') {
+            <p data-testid="save-status">Story saved.</p>
+          }
+          @case ('failed') {
+            <p data-testid="save-status" class="downloads__error">Your slide was downloaded, but the story was not saved.</p>
+            <button type="button" class="sb-button" (click)="retrySave()">Try again</button>
+          }
+        }
+      </div>
+    </div>
+  </section>
+
+  <nav class="footer-nav" aria-label="Story steps">
+    <a class="sb-button" routerLink="/uplift"><span aria-hidden="true">&larr;</span> Change week</a>
+    <a class="sb-button" routerLink="/store">Change store</a>
+  </nav>
+}

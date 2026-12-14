@@ -1,0 +1,100 @@
+<div class="photo">
+  <label class="sb-field-label" for="photo-file">
+    {{ label() }}
+    @if (required()) {
+      <span class="photo__required">Required</span>
+    }
+  </label>
+  <input id="photo-file" class="photo__file" type="file" accept="image/*" aria-describedby="photo-help photo-error" (change)="onFile($event)" />
+  <p class="sb-helper" id="photo-help">{{ help() }}</p>
+  <p class="photo__error" id="photo-error" data-testid="photo-error" role="alert">{{ state.photoError() }}</p>
+
+  @if (state.photo(); as photo) {
+    <div class="photo__tools">
+      <canvas
+        #area
+        class="photo__area"
+        [class.photo__area--locked]="state.photoLocked()"
+        data-testid="photo-area"
+        tabindex="0"
+        role="img"
+        [attr.aria-label]="'Framing of ' + photo.name + '. Use the arrow keys to move the photo in its frame.'"
+        aria-describedby="photo-framing"
+        (keydown)="onKeydown($event)"
+        (pointerdown)="onPointerDown($event)"
+        (pointermove)="onPointerMove($event)"
+        (pointerup)="endDrag()"
+        (pointercancel)="endDrag()"
+      ></canvas>
+      <p class="sb-helper" id="photo-framing" data-testid="photo-framing" aria-live="polite">{{ framingText() }}</p>
+      <label class="photo__zoom">
+        <span>Zoom</span>
+        <input
+          type="range"
+          [min]="minZoom"
+          [max]="maxZoom"
+          step="0.1"
+          [value]="state.framing().zoom"
+          [disabled]="state.photoLocked()"
+          (input)="onZoom($event)"
+        />
+      </label>
+      <div class="photo__tune">
+        <button
+          type="button"
+          class="sb-button"
+          aria-controls="photo-tune"
+          [attr.aria-expanded]="tuneOpen()"
+          (click)="tuneOpen.set(!tuneOpen())"
+        >
+          Adjust photo
+        </button>
+        @if (tuneOpen()) {
+          <div id="photo-tune" class="photo__tune-panel">
+            @for (slider of sliders; track slider.key) {
+              <label class="photo__range">
+                <span>{{ slider.label }}</span>
+                <input
+                  type="range"
+                  step="5"
+                  [min]="slider.min"
+                  [max]="slider.max"
+                  [value]="state.adjustments()[slider.key]"
+                  (input)="onAdjust(slider.key, $event)"
+                />
+                <output [attr.data-testid]="slider.key + '-value'">{{ state.adjustments()[slider.key] }}%</output>
+              </label>
+            }
+            <div class="photo__actions">
+              <button type="button" class="sb-button" [attr.aria-pressed]="state.adjustments().auto" (click)="toggleAuto()">
+                Auto improve
+              </button>
+              <button type="button" class="sb-button" (click)="resetAdjustments()">Reset adjustments</button>
+            </div>
+          </div>
+        }
+      </div>
+      <div class="photo__actions">
+        <button type="button" class="sb-button" [disabled]="state.photoLocked()" (click)="resetFraming()">Reset framing</button>
+        <button type="button" class="sb-button" [attr.aria-pressed]="state.photoLocked()" (click)="toggleLock()">
+          {{ state.photoLocked() ? 'Edit photo' : 'Done with photo' }}
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (afterPhoto()) {
+    <div class="photo__after">
+      <label class="sb-field-label" for="after-photo-file">After shelf reset photo <span class="photo__optional">Optional</span></label>
+      <input id="after-photo-file" class="photo__file" type="file" accept="image/*" aria-describedby="after-photo-status after-photo-error" (change)="onAfterFile($event)" />
+      <p class="sb-helper" id="after-photo-status" data-testid="after-photo-status">
+        @if (state.afterPhoto(); as after) {
+          Selected: {{ after.name }}. It goes on a second PowerPoint slide, not on this slide.
+        } @else {
+          Optional. It goes on a second PowerPoint slide, not on this slide.
+        }
+      </p>
+      <p class="photo__error" id="after-photo-error" role="alert">{{ afterError() }}</p>
+    </div>
+  }
+</div>

@@ -1,0 +1,158 @@
+import { DOCUMENT, inject, Service } from '@angular/core';
+
+/** Photos larger than this are refused before decoding (confirmed with the user on 2026-12-14). */
+export const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
+/** Decoded photos are downsized to at most this many pixels on their long side. */
+export const MAX_PHOTO_SIDE = 1600;
+export const MIN_ZOOM = 1;
+export const MAX_ZOOM = 3;
+
+export interface Size {
+  width: number;
+  height: number;
+}
+
+export interface Rect extends Size {
+  x: number;
+  y: number;
+}
+
+/** A photo chosen on the tablet, decoded and downsized; it never leaves the tablet. */
+export interface LoadedPhoto extends Size {
+  name: string;
+  source: CanvasImageSource;
+}
+
+/** How the photo sits in its frame: zoom 1 to 3, pan -1 to 1 each way (0 is centred). */
+export interface Framing {
+  zoom: number;
+  panX: number;
+  panY: number;
+}
+
+export const CENTRED: Framing = { zoom: 1, panX: 0, panY: 0 };
+
+/** Brightness, contrast and colour in percent (100 = unchanged), and "Auto improve". */
+export interface Adjustments {
+  brightness: number;
+  contrast: number;
+  colour: number;
+  auto: boolean;
+}
+
+export const NEUTRAL: Adjustments = { brightness: 100, contrast: 100, colour: 100, auto: false };
+
+export function isNeutral(a: Adjustments): boolean {
+  return a.brightness === 100 && a.contrast === 100 && a.colour === 100 && !a.auto;
+}
+
+/**
+ * The prototype's photo adjustments on RGBA pixels: brightness scales, contrast spreads around
+ * mid-grey, "Auto improve" lifts shadows and softens highlights, colour moves towards or away from
+ * grey. Returns a new array; transparency is kept.
+ */
+export function adjustPixels(data: Uint8ClampedArray, a: Adjustments): Uint8ClampedArray {
+  const out = new Uint8ClampedArray(data);
+  if (isNeutral(a)) return out;
+  const brightness = a.brightness / 100;
+  const contrast = a.contrast / 100;
+  const colour = a.colour / 100;
+  const tone = (v: number) => {
+    let t = (v * brightness - 128) * contrast + 128;
+    if (a.auto) {
+      if (t < 72) t += ((72 - t) / 72) * 7;
+      if (t > 218) t = 218 + (t - 218) * 0.58;
+    }
+    return t;
+  };
+  for (let i = 0; i < out.length; i += 4) {
+    const r = tone(out[i]);
+    const g = tone(out[i + 1]);
+    const b = tone(out[i + 2]);
+    const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    out[i] = lum + (r - lum) * colour;
+    out[i + 1] = lum + (g - lum) * colour;
+    out[i + 2] = lum + (b - lum) * colour;
+  }
+  return out;
+}
+
+/** Why a file cannot be the photo, or null when it can. */
+export function checkPhotoFile(file: { type: string; size: number }): string | null {
+  if (!file.type.startsWith('image/')) return 'Choose an image file, such as a photo from your tablet.';
+  if (file.size > MAX_PHOTO_BYTES) return 'The photo is larger than 15 MB. Choose a smaller photo.';
+  return null;
+}
+
+/**
+ * The part of the image drawn in a frame: the largest centred part with the frame's shape,
+ * shrunk by the zoom and moved by the pan, never outside the image.
+ */
+export function cropFor(frameAspect: number, image: Size, zoom: number, panX: number, panY: number): Rect {
+  const z = clamp(zoom, MIN_ZOOM, MAX_ZOOM);
+  const imageAspect = image.width / image.height;
+  const fullWidth = imageAspect > frameAspect ? image.height * frameAspect : image.width;
+  const fullHeight = imageAspect > frameAspect ? image.height : image.width / frameAspect;
+  const width = Math.round(fullWidth / z);
+  const height = Math.round(fullHeight / z);
+  const slackX = (image.width - width) / 2;
+  const slackY = (image.height - height) / 2;
+  return {
+    x: Math.round(slackX * (1 + clamp(panX, -1, 1))),
+    y: Math.round(slackY * (1 + clamp(panY, -1, 1))),
+    width,
+    height,
+  };
+}
+
+/** Draws the framed, adjusted photo onto a canvas of the frame's shape, 1200 pixels wide. */
+export function renderPhoto(
+  photo: LoadedPhoto,
+  frameAspect: number,
+  framing: Framing,
+  createCanvas: () => HTMLCanvasElement,
+  adjustments: Adjustments = NEUTRAL,
+): HTMLCanvasElement {
+  const canvas = createCanvas();
+  canvas.width = 1200;
+  canvas.height = Math.round(1200 / frameAspect);
+  const crop = cropFor(frameAspect, photo, framing.zoom, framing.panX, framing.panY);
+  const context = canvas.getContext('2d');
+  if (context) {
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(photo.source, crop.x, crop.y, crop.width, crop.height, 0, 0, canvas.width, canvas.height);
+    if (!isNeutral(adjustments) && typeof context.getImageData === 'function') {
+      const image = context.getImageData(0, 0, canvas.width, canvas.height);
+      image.data.set(adjustPixels(image.data, adjustments));
+      context.putImageData(image, 0, 0);
+    }
+  }
+  return canvas;
+}
+
+/** Decodes a chosen file and downsizes it on a canvas. */
+@Service()
+export class PhotoLoader {
+  private readonly document = inject(DOCUMENT);
+
+  async load(file: File): Promise<LoadedPhoto> {
+    const bitmap = await createImageBitmap(file);
+    try {
+      const scale = Math.min(1, MAX_PHOTO_SIDE / Math.max(bitmap.width, bitmap.height));
+      const canvas = this.document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('This browser cannot draw the photo.');
+      context.imageSmoothingQuality = 'high';
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      return { name: file.name, width: canvas.width, height: canvas.height, source: canvas };
+    } finally {
+      bitmap.close();
+    }
+  }
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}

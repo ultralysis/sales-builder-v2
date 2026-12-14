@@ -25,8 +25,7 @@ export const routes: Routes = [
       {
         path: 'story',
         title: 'Build story - Sales Builder',
-        loadComponent: () =>
-          import('./features/step-placeholder/step-placeholder').then((m) => m.StepPlaceholder),
+        loadComponent: () => import('./features/build-story/build-story-page').then((m) => m.BuildStoryPage),
         canActivate: [stepGuard('story')],
         data: { step: 'story' },
       },

@@ -55,7 +55,7 @@ export function resetLocation(): void {
 
 /** Types into a text field the way a user does: sets the value and fires "input". */
 export function typeInto(field: Element | null, value: string): void {
-  if (!(field instanceof HTMLInputElement)) throw new Error('Expected an input field');
+  if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) throw new Error('Expected a text field');
   field.value = value;
   field.dispatchEvent(new Event('input', { bubbles: true }));
 }
@@ -85,6 +85,13 @@ export function comboboxOptions(combobox: Element | null): string[] {
   const id = combobox?.getAttribute('aria-controls');
   const list = id ? document.getElementById(id) : null;
   return [...(list?.querySelectorAll('[role="option"]') ?? [])].map((option) => option.textContent?.trim() ?? '');
+}
+
+/** Chooses a file in a file field, as the tablet's picker does, and fires "change". */
+export function chooseFile(field: Element | null, file: File): void {
+  if (!(field instanceof HTMLInputElement) || field.type !== 'file') throw new Error('Expected a file field');
+  Object.defineProperty(field, 'files', { value: [file], configurable: true });
+  field.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 /** Picks an option of a select by its visible text and fires "change". */

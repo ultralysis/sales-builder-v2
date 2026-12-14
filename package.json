@@ -20,6 +20,7 @@
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
     "@fontsource/lato": "^5.3.1",
+    "pptxgenjs": "^4.0.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
@@ -29,6 +30,7 @@
     "@angular/compiler-cli": "^22.3.0",
     "axe-core": "^4.14.1",
     "jsdom": "^31.0.0",
+    "jszip": "^3.10.2",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
     "vitest": "^5.0.0"

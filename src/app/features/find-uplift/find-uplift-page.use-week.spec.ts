@@ -31,7 +31,7 @@ describe('Step 2 use this week', () => {
     await settle();
 
     expect(TestBed.inject(Location).path()).toBe('/story');
-    expect(textOf(root.querySelector('main h1'))).toContain('Build story');
+    expect(textOf(root.querySelector('main h1'))).toBe('Make it a story worth sharing');
     const activity = TestBed.inject(StoryFlow).activity();
     expect(activity?.weekIndex).toBe(30);
     expect(activity?.week.endDate).toBe('2026-07-03');
