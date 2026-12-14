@@ -2,8 +2,24 @@ import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideAppRouter } from '../app.routes';
-import { RDM_STORES } from '../../testing/sample-data';
-import { StoryFlow } from './story-flow';
+import { RDM_STORES, sampleStoreWeeks } from '../../testing/sample-data';
+import { figures } from '../features/find-uplift/uplift';
+import { Activity, StoryFlow } from './story-flow';
+
+function activity(): Activity {
+  const series = sampleStoreWeeks();
+  return {
+    weekIndex: 30,
+    week: series[30],
+    series,
+    metric: 'value',
+    level: null,
+    items: [],
+    window: 4,
+    title: 'All store sales',
+    figures: figures(series.map((w) => w.value), 30, 4),
+  };
+}
 
 describe('StoryFlow', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideAppRouter()] }));
@@ -42,5 +58,38 @@ describe('StoryFlow', () => {
 
     await harness.navigateByUrl('/story');
     expect(TestBed.inject(Location).path()).toBe('/uplift');
+  });
+
+  it('makes Build story reachable once an activity week is used, and keeps it while the same store is chosen', () => {
+    const flow = TestBed.inject(StoryFlow);
+    flow.chooseStore(RDM_STORES[0]);
+
+    flow.useActivity(activity());
+    expect(flow.activity()?.weekIndex).toBe(30);
+    expect(flow.canEnter('story')).toBe(true);
+
+    flow.chooseStore({ ...RDM_STORES[0] });
+    expect(flow.activity()).not.toBeNull();
+  });
+
+  it('forgets the activity week when another store is chosen', () => {
+    const flow = TestBed.inject(StoryFlow);
+    flow.chooseStore(RDM_STORES[0]);
+    flow.useActivity(activity());
+
+    flow.chooseStore(RDM_STORES[1]);
+
+    expect(flow.activity()).toBeNull();
+    expect(flow.canEnter('story')).toBe(false);
+  });
+
+  it('opens /story once an activity week is used', async () => {
+    const flow = TestBed.inject(StoryFlow);
+    flow.chooseStore(RDM_STORES[0]);
+    flow.useActivity(activity());
+
+    await RouterTestingHarness.create('/story');
+
+    expect(TestBed.inject(Location).path()).toBe('/story');
   });
 });

@@ -69,12 +69,12 @@ export function press(element: Element | null, key: string): void {
 
 /** Clicks an element the way a mouse or finger does: pointer and mouse events, then "click". */
 export function pointerClick(element: Element | null): void {
-  if (!(element instanceof HTMLElement)) throw new Error('Nothing to click');
+  if (!(element instanceof Element)) throw new Error('Nothing to click');
   const init = { bubbles: true, cancelable: true, button: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true };
   const PointerCtor: typeof MouseEvent = typeof PointerEvent === 'function' ? PointerEvent : MouseEvent;
   element.dispatchEvent(new PointerCtor('pointerdown', init));
   element.dispatchEvent(new MouseEvent('mousedown', init));
-  element.focus();
+  if (element instanceof HTMLElement || element instanceof SVGElement) element.focus();
   element.dispatchEvent(new PointerCtor('pointerup', init));
   element.dispatchEvent(new MouseEvent('mouseup', init));
   element.dispatchEvent(new MouseEvent('click', init));

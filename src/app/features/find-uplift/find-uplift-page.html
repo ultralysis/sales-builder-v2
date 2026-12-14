@@ -1,0 +1,212 @@
+<header class="page-intro">
+  <div>
+    <p class="page-intro__eyebrow">Step 2 - Find uplift</p>
+    <h1>Find a sales story</h1>
+    <p class="page-intro__lead">Explore the latest 52 weeks. Narrow the chart until you spot a rise worth sharing.</p>
+  </div>
+</header>
+
+<section class="sb-panel" aria-labelledby="explore-title">
+  <div class="sb-panel__head toolbar">
+    <h2 id="explore-title" class="sr-only">Explore the sales</h2>
+    @if (store(); as store) {
+      <p class="store-pill" data-testid="chosen-store">
+        <span class="store-pill__customer">{{ store.customer }}</span>
+        <span>{{ store.name }}</span>
+        <span class="store-pill__number">Store {{ store.sno }}</span>
+      </p>
+    }
+    <div class="segmented" role="group" aria-label="Measure">
+      <button type="button" [attr.aria-pressed]="state.metric() === 'value'" (click)="chooseMetric('value')">
+        Sales value
+      </button>
+      <button type="button" [attr.aria-pressed]="state.metric() === 'units'" (click)="chooseMetric('units')">
+        Units
+      </button>
+    </div>
+  </div>
+
+  <div class="sb-panel__body explore">
+    <aside class="filters" aria-labelledby="filters-title">
+      <h3 id="filters-title">Explore the sales</h3>
+      <p class="filters__help">Start with the whole store, or focus on items of a level. The chart updates as you choose.</p>
+      <div class="segmented segmented--wrap" role="group" aria-label="Scope">
+        <button type="button" [attr.aria-pressed]="state.level() === null" (click)="chooseLevel(null)">Store</button>
+        @for (level of levels(); track level.key) {
+          <button type="button" [attr.aria-pressed]="state.level() === level.key" (click)="chooseLevel(level.key)">
+            {{ level.label }}
+          </button>
+        }
+      </div>
+
+      @if (state.level() === null) {
+        <p class="filters__summary">Showing all products sold in this store.</p>
+      } @else {
+        <div class="picker">
+          <div class="segmented" role="group" [attr.aria-label]="'How many ' + levelLabel() + ' items'">
+            <button type="button" [attr.aria-pressed]="state.mode() === 'single'" (click)="chooseMode('single')">
+              1 item
+            </button>
+            <button type="button" [attr.aria-pressed]="state.mode() === 'multiple'" (click)="chooseMode('multiple')">
+              Multiple items
+            </button>
+          </div>
+          <label class="sb-field-label" for="item-search">Search {{ levelLabel() }}</label>
+          <input
+            id="item-search"
+            class="sb-input"
+            type="search"
+            autocomplete="off"
+            [value]="state.itemSearch()"
+            (input)="onItemSearch($event)"
+          />
+          @if (itemsLoading()) {
+            <p class="filters__summary" role="status">Loading {{ levelLabel() }} items...</p>
+          } @else {
+            <fieldset class="picker__list">
+              <legend class="sr-only">{{ levelLabel() }} items, highest sales first</legend>
+              @for (item of shownItems(); track item.name) {
+                <label class="picker__item" data-testid="item">
+                  @if (state.mode() === 'single') {
+                    <input
+                      type="radio"
+                      name="level-item"
+                      [checked]="isChosen(item.name)"
+                      (change)="chooseItem(item.name)"
+                    />
+                  } @else {
+                    <input
+                      type="checkbox"
+                      [checked]="isChosen(item.name)"
+                      [disabled]="atItemLimit() && !isChosen(item.name)"
+                      (change)="toggleItem(item.name, $event)"
+                    />
+                  }
+                  <span class="picker__name" data-testid="item-name">{{ item.name }}</span>
+                  <span class="picker__value">{{ formatItemValue(item) }}</span>
+                </label>
+              } @empty {
+                @if (items().length > 0) {
+                  <p class="filters__summary">No {{ levelLabel() }} items match.</p>
+                }
+              }
+            </fieldset>
+            @if (atItemLimit()) {
+              <p class="filters__summary" role="status">You can combine up to 200 items.</p>
+            }
+          }
+        </div>
+      }
+    </aside>
+
+    <section class="chart-pane" aria-labelledby="chart-title" data-testid="chart-area">
+      <div class="chart-pane__top">
+        <div>
+          <h3 id="chart-title" data-testid="chart-title">{{ title() }}</h3>
+          <p class="chart-pane__subtitle" data-testid="chart-subtitle">{{ subtitle() }}</p>
+        </div>
+        @if (chartArea() === 'chart' && insight()) {
+          <p class="insight" data-testid="insight">{{ insight() }}</p>
+        }
+      </div>
+
+      @switch (chartArea()) {
+        @case ('loading') {
+          <p class="area-message" role="status">Loading the weekly sales...</p>
+        }
+        @case ('error') {
+          <div class="area-error" role="alert">
+            <p>Sales Builder could not load the sales for this store.</p>
+            <button type="button" class="sb-button" (click)="retry()">Try again</button>
+          </div>
+        }
+        @case ('noSales') {
+          <p class="area-message" role="status">
+            @if (state.level() === null) {
+              This store has no sales in the latest 52 weeks.
+            } @else {
+              The chosen items have no sales in this store in the latest 52 weeks.
+            }
+          </p>
+        }
+        @case ('chart') {
+          <div class="chart-zoom">
+            <span>Drag across the chart to zoom in.</span>
+            @if (zoomed()) {
+              <button type="button" class="sb-button sb-button--small" (click)="resetZoom()">Reset to 52 weeks</button>
+            }
+          </div>
+          <sb-uplift-chart
+            (inspect)="inspect($event)"
+            (zoomTo)="zoomTo($event)"
+            [series]="series()"
+            [labels]="labels()"
+            [range]="range()"
+            [inspected]="state.inspected()"
+            [marked]="rise()?.index ?? null"
+            [formatValue]="formatValue()"
+            [label]="title() + ', weekly ' + (state.metric() === 'value' ? 'sales value' : 'units')"
+          />
+          <div class="week-detail">
+            <div class="week-detail__text" data-testid="week-detail" aria-live="polite">
+              @if (weekDetail(); as d) {
+                <p class="week-detail__week">{{ d.week }}</p>
+                <p>{{ d.before }}</p>
+                <p>{{ d.after }}</p>
+                <p class="week-detail__uplift">{{ d.uplift }}</p>
+              } @else {
+                <p class="week-detail__week">Tap the chart, or use the arrow keys, to inspect a week</p>
+                <p>We will show its sales and the averages before and after it, to use it as your activity week.</p>
+              }
+            </div>
+            @if (state.inspected() !== null) {
+              <div class="window">
+                <span id="window-label">Chart window, weeks each side</span>
+                <div class="segmented" role="group" aria-labelledby="window-label">
+                  @for (weeks of windows; track weeks) {
+                    <button type="button" [attr.aria-pressed]="state.window() === weeks" (click)="chooseWindow(weeks)">
+                      {{ weeks }}
+                    </button>
+                  }
+                  <button type="button" [attr.aria-pressed]="false" (click)="clearWindow()">Clear</button>
+                </div>
+              </div>
+            }
+            <div class="week-detail__actions">
+              <button
+                type="button"
+                class="sb-button"
+                aria-label="Previous week"
+                [disabled]="state.inspected() === null || state.inspected() === 0"
+                (click)="moveWeek(-1)"
+              >
+                <span aria-hidden="true">&lsaquo;</span>
+              </button>
+              <button
+                type="button"
+                class="sb-button"
+                aria-label="Next week"
+                [disabled]="state.inspected() === null || state.inspected() === weeks().length - 1"
+                (click)="moveWeek(1)"
+              >
+                <span aria-hidden="true">&rsaquo;</span>
+              </button>
+              <button
+                type="button"
+                class="sb-button sb-button--primary"
+                [disabled]="state.inspected() === null"
+                (click)="useWeek()"
+              >
+                Use this week
+              </button>
+            </div>
+          </div>
+        }
+      }
+    </section>
+  </div>
+
+  <div class="footer-nav">
+    <a class="sb-button" routerLink="/store"><span aria-hidden="true">&larr;</span> Change store</a>
+  </div>
+</section>

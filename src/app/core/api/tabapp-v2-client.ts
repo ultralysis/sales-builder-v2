@@ -5,13 +5,18 @@ import { API_BASE_URL } from './api-base-url';
 import { ApiError, ApiFailure } from './api-error';
 import {
   Envelope,
+  LevelItemsQuery,
+  LevelItemsResult,
   ProjectConfig,
   StoresQuery,
   StoresResult,
+  StoreWeeksQuery,
+  StoreWeeksResult,
   TerritoriesResult,
 } from './tabapp-v2.types';
 
-type Inputs = Record<string, string | number | undefined>;
+/** A list is sent as repeated `name[]=` parameters, which PHP reads as an array, in the order given. */
+type Inputs = Record<string, string | number | readonly string[] | undefined>;
 
 /**
  * Calls the comphp tabappv2 resources.
@@ -46,6 +51,25 @@ export class TabappV2Client {
     });
   }
 
+  /** A store's latest 52 weeks of sales, for the whole store or for items of one chart level. */
+  storeWeeks(projectId: string, query: StoreWeeksQuery): Observable<StoreWeeksResult> {
+    return this.get<StoreWeeksResult>('StoreWeeks', projectId, {
+      customer: query.customer,
+      store: query.store,
+      level: query.level,
+      'items[]': query.level === undefined ? undefined : query.items,
+    });
+  }
+
+  /** The items of a chart level the store sold in those weeks, highest value first. */
+  levelItems(projectId: string, query: LevelItemsQuery): Observable<LevelItemsResult> {
+    return this.get<LevelItemsResult>('LevelItems', projectId, {
+      customer: query.customer,
+      level: query.level,
+      store: query.store,
+    });
+  }
+
   private get<T>(resource: string, projectId: string, inputs: Inputs): Observable<T> {
     let params = new HttpParams()
       .set('destination', `tabappv2\\${resource}`)
@@ -54,7 +78,9 @@ export class TabappV2Client {
       .set('projectID', projectId);
     for (const name of Object.keys(inputs).sort()) {
       const value = inputs[name];
-      if (value !== undefined && value !== '') {
+      if (Array.isArray(value)) {
+        for (const item of value) params = params.append(name, item);
+      } else if (value !== undefined && value !== '') {
         params = params.set(name, String(value));
       }
     }

@@ -18,8 +18,7 @@ export const routes: Routes = [
       {
         path: 'uplift',
         title: 'Find uplift - Sales Builder',
-        loadComponent: () =>
-          import('./features/step-placeholder/step-placeholder').then((m) => m.StepPlaceholder),
+        loadComponent: () => import('./features/find-uplift/find-uplift-page').then((m) => m.FindUpliftPage),
         canActivate: [stepGuard('uplift')],
         data: { step: 'uplift' },
       },

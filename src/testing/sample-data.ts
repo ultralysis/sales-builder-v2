@@ -1,4 +1,4 @@
-import { Customer, ProjectConfig, Store } from '../app/core/api/tabapp-v2.types';
+import { Customer, LevelItem, ProjectConfig, Store, WeekSales } from '../app/core/api/tabapp-v2.types';
 
 /** Shaped like the prototype's demo data: three territories, three customers. */
 export const TERRITORY_CONFIG: ProjectConfig = {
@@ -50,3 +50,52 @@ export const SW_STORES: Store[] = [
   { gid: 1, customer: 'Asda', customerColor: '#78BE21', sno: '3812', name: 'Swansea Pontardulais Road' },
   { gid: 5, customer: 'Tesco', customerColor: '#00539F', sno: '1087', name: 'Neath Extra' },
 ];
+
+/** The sample store's brands, highest 52-week value first, as LevelItems returns them. */
+export const BRANDS = ['NUTELLA', 'KINDER', 'FERRERO ROCHER'] as const;
+
+/**
+ * Weekly value of each sample brand over the 52 weeks, oldest first.
+ * Nutella jumps in week index 30, so that is the largest rise of the whole store and of Nutella.
+ */
+export function brandValue(brand: string, index: number): number {
+  switch (brand) {
+    case 'NUTELLA':
+      return 40 + (index % 3) * 2 + (index >= 30 && index < 34 ? 60 : 0);
+    case 'KINDER':
+      return 30 + (index % 2) * 3;
+    case 'FERRERO ROCHER':
+      return 20 + (index % 5);
+    default:
+      return 0;
+  }
+}
+
+/** Sales of products outside the three brands, per week. */
+export const OTHER_VALUE = 10;
+
+/** The sample weeks: 2025 week 48 to 2026 week 47, ending on Fridays. */
+export function sampleWeek(index: number): { year: number; week: number; endDate: string } {
+  const end = new Date(Date.UTC(2025, 11, 5 + 7 * index));
+  const ordinal = 48 + index;
+  const year = ordinal > 52 ? 2026 : 2025;
+  return { year, week: ordinal > 52 ? ordinal - 52 : ordinal, endDate: end.toISOString().slice(0, 10) };
+}
+
+/** The sample store's weekly sales for the whole store, or for the given brands combined. */
+export function sampleStoreWeeks(brands?: readonly string[]): WeekSales[] {
+  return Array.from({ length: 52 }, (_, index) => {
+    const value = brands
+      ? brands.reduce((sum, brand) => sum + brandValue(brand, index), 0)
+      : BRANDS.reduce((sum, brand) => sum + brandValue(brand, index), 0) + OTHER_VALUE;
+    return { ...sampleWeek(index), value, units: Math.round(value / 2) };
+  });
+}
+
+/** The sample store's brands with their 52-week totals, highest value first. */
+export function sampleBrandItems(): LevelItem[] {
+  return BRANDS.map((name) => {
+    const value = Array.from({ length: 52 }, (_, i) => brandValue(name, i)).reduce((a, b) => a + b, 0);
+    return { name, value, units: Math.round(value / 2) };
+  });
+}

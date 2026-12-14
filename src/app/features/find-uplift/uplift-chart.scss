@@ -1,0 +1,86 @@
+:host {
+  display: block;
+}
+
+.chart-keys {
+  border-radius: var(--radius-sm);
+
+  &:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  // Horizontal drags zoom the chart; vertical ones still scroll the page.
+  touch-action: pan-y;
+  user-select: none;
+}
+
+// Invisible tap targets, one per week, drawn above the line.
+.chart__hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.chart__drag {
+  fill: rgb(45 118 55 / 15%);
+  stroke: var(--green-strong);
+  stroke-dasharray: 4 4;
+  pointer-events: none;
+}
+
+
+.chart__grid {
+  stroke: #dbe2e9;
+  stroke-width: 1;
+}
+
+// Axis text on white: #5c6670 meets 4.5:1 (the prototype's #788493 is 3.8:1).
+.chart__axis {
+  fill: #5c6670;
+  font-size: 12px;
+}
+
+.chart__marker {
+  stroke: #263e5c;
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+}
+
+.chart__line {
+  fill: none;
+  stroke: #6a6b6e;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+// Lines and points need 3:1 against white: --green-strong instead of the prototype's #4cbb5b (2.45:1).
+.chart__line--after {
+  stroke: var(--green-strong);
+}
+
+.chart__point {
+  fill: #fff;
+  stroke: #6a6b6e;
+  stroke-width: 2.5;
+}
+
+.chart__point--after {
+  stroke: var(--green-strong);
+}
+
+.chart__highlight {
+  pointer-events: none;
+  fill: #fff;
+  stroke: var(--green-strong);
+  stroke-width: 4;
+}
+
+.chart__highlight--inspected {
+  stroke: #17345b;
+}

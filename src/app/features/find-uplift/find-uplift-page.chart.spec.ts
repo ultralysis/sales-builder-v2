@@ -1,0 +1,201 @@
+import { TestBed } from '@angular/core/testing';
+import { StoryFlow } from '../../flow/story-flow';
+import { axeViolations, describeViolations } from '../../../testing/axe';
+import { FakeTabappV2Client } from '../../../testing/fake-tabapp-v2-client';
+import { buttonNamed, openApp, pointerClick, press, resetLocation, textOf } from '../../../testing/open-app';
+import { RDM_STORES } from '../../../testing/sample-data';
+
+async function openStep2() {
+  const client = new FakeTabappV2Client();
+  const app = await openApp('/uplift', { client, before: () => TestBed.inject(StoryFlow).chooseStore(RDM_STORES[0]) });
+  await app.settle();
+  return app;
+}
+
+/** The tap target of a week, by its index among the 52 weeks. */
+function weekColumn(root: HTMLElement, index: number): HTMLElement | null {
+  return root.querySelector<HTMLElement>(`[data-testid="chart-hit"][data-index="${index}"]`);
+}
+
+function shownWeeks(root: HTMLElement): number {
+  return root.querySelectorAll('[data-testid="chart-week"]').length;
+}
+
+function detail(root: HTMLElement): string {
+  return textOf(root.querySelector('[data-testid="week-detail"]'));
+}
+
+function chart(root: HTMLElement): HTMLElement | null {
+  return root.querySelector<HTMLElement>('[data-testid="chart-keys"]');
+}
+
+/** A drag from one week's column to another's, as a finger or mouse does it. */
+function drag(root: HTMLElement, from: number, to: number): void {
+  const init = { bubbles: true, cancelable: true, button: 0, pointerId: 1, isPrimary: true };
+  const Pointer: typeof MouseEvent = typeof PointerEvent === 'function' ? PointerEvent : MouseEvent;
+  weekColumn(root, from)?.dispatchEvent(new Pointer('pointerdown', init));
+  weekColumn(root, Math.round((from + to) / 2))?.dispatchEvent(new Pointer('pointermove', init));
+  weekColumn(root, to)?.dispatchEvent(new Pointer('pointerup', init));
+}
+
+describe('Step 2 chart', () => {
+  afterEach(resetLocation);
+
+  it('asks to tap a week until one is inspected', async () => {
+    const { root } = await openStep2();
+
+    expect(detail(root)).toContain('Tap the chart, or use the arrow keys, to inspect a week');
+    expect(buttonNamed(root, 'Use this week')?.disabled).toBe(true);
+  });
+
+  it('inspects the tapped week with its sales and before and after averages', async () => {
+    const { root, settle } = await openStep2();
+
+    pointerClick(weekColumn(root, 30));
+    await settle();
+
+    expect(detail(root)).toContain('Week ending 3 Jul 2026: £160');
+    expect(detail(root)).toContain('30 weeks before');
+    expect(detail(root)).toContain('Activity week and 21 weeks after');
+    expect(buttonNamed(root, 'Use this week')?.disabled).toBe(false);
+  });
+
+  it('narrows the periods and the chart to a 4-week window each side', async () => {
+    const { root, settle } = await openStep2();
+    pointerClick(weekColumn(root, 30));
+    await settle();
+
+    buttonNamed(root, '4')?.click();
+    await settle();
+
+    expect(shownWeeks(root)).toBe(8);
+    expect(detail(root)).toContain('4 weeks before: average £107');
+    expect(detail(root)).toContain('Activity week and 3 weeks after: average £165');
+    expect(detail(root)).toContain('Uplift +54%, added value £232');
+
+    buttonNamed(root, 'Clear')?.click();
+    await settle();
+
+    expect(shownWeeks(root)).toBe(52);
+    expect(detail(root)).toContain('30 weeks before');
+  });
+
+  it('keeps a window within the weeks there are', async () => {
+    const { root, settle } = await openStep2();
+    pointerClick(weekColumn(root, 2));
+    await settle();
+
+    buttonNamed(root, '5')?.click();
+    await settle();
+
+    expect(detail(root)).toContain('2 weeks before');
+    expect(detail(root)).toContain('Activity week and 4 weeks after');
+  });
+
+  it('moves the inspected week with Previous week and Next week', async () => {
+    const { root, settle } = await openStep2();
+    pointerClick(weekColumn(root, 30));
+    await settle();
+
+    root.querySelector<HTMLButtonElement>('[aria-label="Next week"]')?.click();
+    await settle();
+    expect(detail(root)).toContain('Week ending 10 Jul 2026');
+
+    root.querySelector<HTMLButtonElement>('[aria-label="Previous week"]')?.click();
+    root.querySelector<HTMLButtonElement>('[aria-label="Previous week"]')?.click();
+    await settle();
+    expect(detail(root)).toContain('Week ending 26 Jun 2026');
+  });
+
+  it('inspects weeks with the keyboard', async () => {
+    const { root, settle } = await openStep2();
+    const keys = chart(root);
+    expect(keys?.tabIndex).toBe(0);
+
+    keys?.focus();
+    for (let i = 0; i < 4; i++) {
+      press(keys, 'ArrowRight');
+      await settle();
+    }
+    // The fourth shown week: 2025 week 51, ending 26 Dec 2025.
+    expect(detail(root)).toContain('Week ending 26 Dec 2025');
+
+    press(keys, 'End');
+    await settle();
+    expect(detail(root)).toContain('Week ending 27 Nov 2026');
+
+    press(keys, 'Home');
+    await settle();
+    expect(detail(root)).toContain('Week ending 5 Dec 2025');
+  });
+
+  it('announces the inspected week to screen readers', async () => {
+    const { root } = await openStep2();
+
+    expect(root.querySelector('[data-testid="week-detail"]')?.getAttribute('aria-live')).toBe('polite');
+  });
+
+  it('zooms to the weeks dragged across, clears an inspected week outside them, and resets', async () => {
+    const { root, settle } = await openStep2();
+    pointerClick(weekColumn(root, 40));
+    await settle();
+
+    drag(root, 10, 20);
+    await settle();
+
+    expect(shownWeeks(root)).toBe(11);
+    expect(detail(root)).toContain('Tap the chart');
+
+    buttonNamed(root, 'Reset to 52 weeks')?.click();
+    await settle();
+    expect(shownWeeks(root)).toBe(52);
+  });
+
+  it('does not zoom to fewer than 3 weeks', async () => {
+    const { root, settle } = await openStep2();
+
+    drag(root, 10, 11);
+    await settle();
+
+    expect(shownWeeks(root)).toBe(52);
+  });
+
+  it('clears the inspected week when the measure changes', async () => {
+    const { root, settle } = await openStep2();
+    pointerClick(weekColumn(root, 30));
+    await settle();
+
+    buttonNamed(root, 'Units')?.click();
+    await settle();
+
+    expect(detail(root)).toContain('Tap the chart');
+  });
+
+  it('passes the axe checks with a week inspected', async () => {
+    const { root, settle } = await openStep2();
+    pointerClick(weekColumn(root, 30));
+    await settle();
+    buttonNamed(root, '4')?.click();
+    await settle();
+
+    expect(describeViolations(await axeViolations(root))).toEqual([]);
+  });
+
+  it('passes the axe checks with items ticked at a level and a week inspected in a window', async () => {
+    const { root, settle } = await openStep2();
+    buttonNamed(root, 'Brand')?.click();
+    await settle();
+    buttonNamed(root, 'Multiple items')?.click();
+    await settle();
+    root.querySelectorAll<HTMLInputElement>('[data-testid="item"] input')[1]?.click();
+    await settle();
+    pointerClick(weekColumn(root, 30));
+    await settle();
+    buttonNamed(root, '4')?.click();
+    await settle();
+
+    expect(textOf(root.querySelector('[data-testid="chart-title"]'))).toBe('NUTELLA + KINDER');
+    expect(shownWeeks(root)).toBe(8);
+    expect(describeViolations(await axeViolations(root))).toEqual([]);
+  });
+});

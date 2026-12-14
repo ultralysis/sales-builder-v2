@@ -54,6 +54,47 @@ export interface StoresResult {
   truncated: boolean;
 }
 
+/** One week of a store's sales (StoreWeeks). */
+export interface WeekSales {
+  year: number;
+  week: number;
+  /** The date the week ends, yyyy-mm-dd. */
+  endDate: string;
+  value: number;
+  units: number;
+}
+
+export interface StoreWeeksQuery {
+  customer: number;
+  store: string;
+  /** A chart level key; with it, only the given items are summed. */
+  level?: string;
+  items?: readonly string[];
+}
+
+export interface StoreWeeksResult {
+  /** The project's latest 52 weeks, oldest first; 0 for weeks without sales. */
+  weeks: WeekSales[];
+}
+
+export interface LevelItemsQuery {
+  customer: number;
+  store: string;
+  level: string;
+}
+
+/** An item of a chart level, with its sales over the 52 weeks. */
+export interface LevelItem {
+  name: string;
+  value: number;
+  units: number;
+}
+
+export interface LevelItemsResult {
+  /** Highest value first. */
+  items: LevelItem[];
+}
+
 export type Envelope<T> =
   | { ok: true; data: T }
   | { ok: false; error: { code: string; message?: string; param?: string; setting?: string } };

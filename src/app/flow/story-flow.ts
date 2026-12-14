@@ -1,6 +1,7 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { Store } from '../core/api/tabapp-v2.types';
+import { Store, WeekSales } from '../core/api/tabapp-v2.types';
+import { Figures } from '../features/find-uplift/uplift';
 
 export type StepId = 'store' | 'uplift' | 'story';
 
@@ -15,6 +16,24 @@ export const STEPS: readonly StepInfo[] = [
   { id: 'story', label: 'Build story' },
 ];
 
+/** The week chosen in Step 2 as the activity week, with what the story needs about it. */
+export interface Activity {
+  /** Index of the activity week in `series`. */
+  weekIndex: number;
+  week: WeekSales;
+  /** The chart's 52 weeks, oldest first, for the scope chosen. */
+  series: readonly WeekSales[];
+  metric: 'value' | 'units';
+  /** Chart level key, or null for the whole store. */
+  level: string | null;
+  items: readonly string[];
+  /** Weeks each side, or null for every week each side. */
+  window: number | null;
+  /** The chart title, for example "NUTELLA + KINDER". */
+  title: string;
+  figures: Figures;
+}
+
 /**
  * Where the user is in the 3-step story: what has been chosen and which steps may be entered.
  * A step can be entered only when every earlier step is complete.
@@ -22,13 +41,15 @@ export const STEPS: readonly StepInfo[] = [
 @Service()
 export class StoryFlow {
   private readonly chosenStore = signal<Store | null>(null);
+  private readonly chosenActivity = signal<Activity | null>(null);
 
   readonly store = this.chosenStore.asReadonly();
+  readonly activity = this.chosenActivity.asReadonly();
 
-  /** Steps 2 and 3 have nothing to complete until they are built. */
+  /** Step 3 has nothing to complete until it is built. */
   private readonly complete = computed<Record<StepId, boolean>>(() => ({
     store: this.chosenStore() !== null,
-    uplift: false,
+    uplift: this.chosenStore() !== null && this.chosenActivity() !== null,
     story: false,
   }));
 
@@ -42,8 +63,17 @@ export class StoryFlow {
     return furthest;
   });
 
+  /** Choosing another store forgets the activity week, which belonged to the previous store. */
   chooseStore(store: Store | null): void {
+    const before = this.chosenStore();
+    if (store === null || before === null || store.gid !== before.gid || store.sno !== before.sno) {
+      this.chosenActivity.set(null);
+    }
     this.chosenStore.set(store);
+  }
+
+  useActivity(activity: Activity): void {
+    this.chosenActivity.set(activity);
   }
 
   canEnter(step: StepId): boolean {

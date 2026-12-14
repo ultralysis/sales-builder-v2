@@ -9,6 +9,7 @@ Project-manager SHALL offer a "Sales Builder V2 Settings" page among the Project
 For a selected project that is not a v2 project, the page SHALL say that it applies to Sales Builder v2 projects only and SHALL show no settings form.
 The server SHALL refuse to read or save v2 settings for a project that is not a v2 project.
 The existing Project Class Configuration, General Settings, Select Level To Chart, Data Colour Configuration and Flush Cache pages SHALL stay available for v2 projects, unchanged.
+The Time Filter Settings page SHALL be offered for Sales Builder projects too, because v2 projects using the generic settings class take their weeks from it.
 
 #### Scenario: v2 project selected
 - **WHEN** an administrator selects a v2 project and opens "Sales Builder V2 Settings"
@@ -31,12 +32,17 @@ The page SHALL show a setup check that lists, each as ready or not ready with a 
 - the master project URL starts with `sales-builder-v2/`,
 - "load latest" is switched off for the project,
 - the data source is complete: database, client ID, main table, time table and at least one customer ID,
-- when territory is on, the territory table is set or defaults to `territory`.
+- when territory is on, the territory table is set or defaults to `territory`,
+- the sales data Step 2 "Find uplift" reads is configured: a week-and-year time filter (`has_time_filter_selection` on and a `weekYear` entry in `time_filter_selection_configuration`), and the sales value and units columns (`project_value`, `project_volume`).
 Each item that is not ready SHALL say where to fix it.
 
 #### Scenario: Load latest switched on
 - **WHEN** the selected v2 project has "load latest" switched on
 - **THEN** the setup check marks it not ready and says to switch it off in Manage Projects
+
+#### Scenario: No weekly time filter
+- **WHEN** the selected v2 project has no `weekYear` time filter configured
+- **THEN** the setup check marks the sales data not ready and points to Time Filter Settings
 
 #### Scenario: Missing main table
 - **WHEN** the selected v2 project has no main table configured

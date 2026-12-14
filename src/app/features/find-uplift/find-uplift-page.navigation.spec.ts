@@ -4,10 +4,10 @@ import { axeViolations, describeViolations } from '../../../testing/axe';
 import { MemoryStorage } from '../../../testing/memory-storage';
 import { buttonNamed, linkNamed, openApp, resetLocation, textOf } from '../../../testing/open-app';
 
-describe('Step 2 placeholder', () => {
+describe('Step 2 navigation', () => {
   afterEach(resetLocation);
 
-  it('names the chosen store, and Change store returns to Step 1 with the store still selected', async () => {
+  it('opens from Step 1 with the chosen store, and Change store returns to Step 1 with the store still selected', async () => {
     const storage = new MemoryStorage();
     storage.setItem('sales-builder-v2.territory.P497', 'RDM23010');
     const { root, settle } = await openApp('/store', { storage });
@@ -20,7 +20,7 @@ describe('Step 2 placeholder', () => {
     await settle();
 
     const main = textOf(root.querySelector('main'));
-    expect(textOf(root.querySelector('main h1'))).toContain('Find uplift');
+    expect(textOf(root.querySelector('main h1'))).toBe('Find a sales story');
     expect(main).toContain("Sainsbury's");
     expect(main).toContain('Swansea City');
     expect(main).toContain('3289');

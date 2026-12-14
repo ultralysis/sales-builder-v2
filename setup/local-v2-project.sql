@@ -31,6 +31,14 @@ SET @territory_table        = 'territory';
 SET @gids                   = '1|2|3|4|6|7';
 SET @has_territory_level    = '1';
 SET @project_structure_type = 'MEASURE_AS_DIFF_COLUMN_AND_TYLY_AS_ROW';
+-- Weeks, sales value and units as FerreroSalesBuilderV5 reads them (period_list.week / .year, VALUE, QTY),
+-- written the way other generic ferrero_mults projects (for example 1202) configure them.
+SET @has_time_filter_selection = '1';
+SET @time_filter_selection_configuration = 'weekYear@@period_list.CALENDAR WEEK|period_list.YEAR|period_list.WEEK ENDING@@1';
+SET @time_table_join_field  = 'period_list.mydate';
+SET @weekYear_join_link    = 'ferrero_mults.mydate|JOIN|period_list.WEEK ENDING##ferrero_mults.GID|JOIN|period_list.gid##period_list.gid|IN|{GID_LIST}';
+SET @project_value          = 'ferrero_mults.VALUE';
+SET @project_volume         = 'ferrero_mults.QTY';
 
 -- ---------------------------------------------------------------- run
 START TRANSACTION;
@@ -114,6 +122,12 @@ FROM (
     UNION ALL SELECT 'gids',                                   @gids
     UNION ALL SELECT 'has_territory_level',                    @has_territory_level
     UNION ALL SELECT 'project_structure_type',                 @project_structure_type
+    UNION ALL SELECT 'has_time_filter_selection',              @has_time_filter_selection
+    UNION ALL SELECT 'time_filter_selection_configuration',    @time_filter_selection_configuration
+    UNION ALL SELECT 'time_table_join_field',                  @time_table_join_field
+    UNION ALL SELECT 'weekYear_join_link',                     @weekYear_join_link
+    UNION ALL SELECT 'project_value',                          @project_value
+    UNION ALL SELECT 'project_volume',                         @project_volume
 ) c
 WHERE @pid IS NOT NULL
   AND NOT EXISTS (

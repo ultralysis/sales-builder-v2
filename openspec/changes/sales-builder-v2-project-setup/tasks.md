@@ -30,6 +30,8 @@
 - [ ] 5.4 Register the sub-page for type 12 in `menuBuilt::assignSubMenus` and add the controller and view in the style of the neighbouring pages (setup check with fix links, the four settings with v2 wording and field errors, read-only summaries with links, notice for legacy projects); verify in the browser that the page is listed for type 12 only and works for the new project and for 1431.
 - [ ] 5.5 Change territory to off and the store list to search (threshold 0) on the new page, then reopen v2 from the portal; verify Step 1 shows store search without a territory field, then restore the settings and verify Step 1 shows the territory field again.
 - [ ] 5.6 Check the new page for accessibility in the browser (labels, keyboard use, focus, contrast); verify axe reports no violations for the page content.
+- [x] 5.7 Offer Time Filter Settings for Sales Builder projects (type 12) in `menuBuilt::assignSubMenus`; verify the sub-page list for type 12 includes it, types 3 and 5 still do not, and the page loads project 2132's `weekYear` configuration.
+- [x] 5.8 Add the "sales data" item to the setup check (week-and-year time filter, value and units columns; fix links to Time Filter Settings or Project Class Configuration), test-first; verify PHPUnit tests for ready, no time filter, a time filter without `weekYear`, and missing value or units, and that project 2132 reports it ready.
 
 ## 6. Final checks
 

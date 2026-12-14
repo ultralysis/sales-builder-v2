@@ -194,4 +194,54 @@ describe('TabappV2Client with a redirecting backend', () => {
       kind: 'unauthenticated',
     });
   });
+
+  it('requests a store\'s weeks for the whole store, with the inputs in a fixed order', async () => {
+    const { client, http } = setUp();
+    const result = firstValueFrom(client.storeWeeks(PROJECT, { customer: 2, store: '4740' }));
+
+    const req = http.expectOne(() => true);
+    expect(req.request.urlWithParams).toBe(
+      '/comphp/index.php?destination=tabappv2%5CStoreWeeks&projectType=sales-builder&v=v4' +
+        '&projectID=MHJzNTM3TVkvblFk%2BOjq3EXO84yUmml/DViFzcQlr==&customer=2&store=4740',
+    );
+    const weeks = [{ year: 2026, week: 1, endDate: '2026-01-02', value: 10, units: 2 }];
+    req.flush(JSON.stringify({ ok: true, data: { weeks } }));
+
+    expect(await result).toEqual({ weeks });
+  });
+
+  it('sends the chosen items of a level as a repeated list, in the order chosen', async () => {
+    const { client, http } = setUp();
+    const result = firstValueFrom(
+      client.storeWeeks(PROJECT, { customer: 2, store: '4740', level: 'BRAND', items: ['NUTELLA', 'FERRERO ROCHER'] }),
+    );
+
+    const req = http.expectOne(() => true);
+    expect(req.request.params.getAll('items[]')).toEqual(['NUTELLA', 'FERRERO ROCHER']);
+    expect(req.request.params.keys()).toEqual([
+      'destination',
+      'projectType',
+      'v',
+      'projectID',
+      'customer',
+      'items[]',
+      'level',
+      'store',
+    ]);
+    req.flush(JSON.stringify({ ok: true, data: { weeks: [] } }));
+    await result;
+  });
+
+  it('requests the items of a level for a store', async () => {
+    const { client, http } = setUp();
+    const result = firstValueFrom(client.levelItems(PROJECT, { customer: 2, store: '4740', level: 'BRAND' }));
+
+    const req = http.expectOne(() => true);
+    expect(req.request.urlWithParams).toContain('destination=tabappv2%5CLevelItems');
+    expect(req.request.urlWithParams).toContain('&customer=2&level=BRAND&store=4740');
+    const items = [{ name: 'NUTELLA', value: 2056.87, units: 646 }];
+    req.flush(JSON.stringify({ ok: true, data: { items } }));
+
+    expect(await result).toEqual({ items });
+  });
 });

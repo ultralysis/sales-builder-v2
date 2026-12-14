@@ -102,5 +102,6 @@ The proxy refuses live hosts.
 1. Deploy the build to `sales-builder-v2/project/` on the server.
 2. In Admin Manager > Manage Master Projects, add a master project of type Sales Builder with URL `sales-builder-v2/project`.
 3. In Admin Manager > Manage Projects, add the project on that master, keep "Load latest" off, and give users access.
-4. In project-manager > Project Configuration, set the data source in Project Class Configuration (database, client ID, main table, time table, GIDs) and the store and territory tables in Filter Settings.
-5. Open "Sales Builder V2 Settings" and check that every setup item is ready, then set territory, store search and the store name.
+4. In project-manager > Project Configuration, set the data source in Project Class Configuration (database, client ID, main table, time table, GIDs, and the sales value and units columns) and the store and territory tables in Filter Settings.
+5. In Time Filter Settings, add a "Week Year" time filter (week, year and week-ending columns) and its join to the main table; Find uplift reads its weeks from it.
+6. Open "Sales Builder V2 Settings" and check that every setup item is ready, then set territory, store search and the store name.
