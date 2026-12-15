@@ -25,6 +25,24 @@ Text on a card SHALL meet WCAG AA contrast whatever the customer colour.
 - **WHEN** a store's customer has no colour configured
 - **THEN** its card shows the customer badge in the neutral colour
 
+### Requirement: Store cards show the customer logo
+Each store card SHALL show its customer's logo image from the shared customer logo folder (`/assets/img/apk-group-logo/`), named by the customer's GID, as legacy Sales Builder does.
+The backend SHALL look for the file the way the portal looks for a company logo: `<gid>.png`, then `<gid>.jpg`, then `<gid>.jpeg`, and SHALL send the logo's path only when a file exists, with a version taken from the file's change time so a replaced logo is not served stale from the browser cache.
+When the customer has no logo file, or the image fails to load, the card SHALL show the customer name badge in the customer's colour instead.
+The logo image SHALL be decorative, since the card already names the customer in text.
+
+#### Scenario: Customer with a logo
+- **WHEN** a store's customer has GID 5 and `/assets/img/apk-group-logo/5.png` exists
+- **THEN** its card shows that image in place of the name badge
+
+#### Scenario: Customer without a logo
+- **WHEN** no `png`, `jpg` or `jpeg` file exists for the store's customer GID
+- **THEN** its card shows the customer name badge in the customer's colour
+
+#### Scenario: Logo fails to load
+- **WHEN** the logo image cannot be loaded in the browser
+- **THEN** the card shows the customer name badge instead
+
 ### Requirement: Territory entry for projects with territory
 For a project whose territory mode is "single", Step 1 SHALL ask for one territory code before showing stores.
 The territory field SHALL be a searchable dropdown: clicking it, typing in it, or pressing the down arrow in it SHALL open a list of the project's territory codes directly below the field, showing every code until the user types.
@@ -65,34 +83,39 @@ Stores SHALL be listed only for a code that exactly matches one of the project's
 - **THEN** the store area says no territory matches that code, and lists no stores
 
 ### Requirement: Territory is remembered on the tablet
-Step 1 SHALL offer a "Remember this territory on this tablet" option, off by default, so the territory field starts empty.
-While the option is on, the last matched territory code SHALL be stored in the browser for that project only, and pre-filled the next time Step 1 opens for that project, with the option shown on.
-Turning the option off SHALL remove the stored code for that project.
+Step 1 SHALL offer a "Remember this territory on this tablet" option, off by default, and the territory field SHALL always start empty.
+While the option is on, the last matched territory code SHALL be stored in the browser for that project only.
+When a code is stored for the project, Step 1 SHALL show it under the field as a "Recent on this tablet: <code>" chip, with the option shown on; choosing the chip SHALL put the code in the field and list its stores.
+Turning the option off SHALL remove the stored code for that project and its chip.
 The stored code SHALL never leave the browser.
 
 #### Scenario: First visit
 - **WHEN** Step 1 opens for a project with no remembered code
-- **THEN** the territory field is empty and the option is off
+- **THEN** the territory field is empty, no recent chip is shown, and the option is off
 
 #### Scenario: Code not remembered by default
 - **WHEN** the user enters a matching territory code without turning the option on, then opens Step 1 again later for the same project
-- **THEN** the territory field is empty
+- **THEN** the territory field is empty and no recent chip is shown
 
 #### Scenario: Code remembered
 - **WHEN** the user turns the option on and enters a matching territory code, then opens Step 1 again later for the same project
-- **THEN** the territory field is pre-filled with that code, the option is on, and its stores are listed
+- **THEN** the territory field is empty, the option is on, and the chip "Recent on this tablet" shows that code
+
+#### Scenario: Using the recent code
+- **WHEN** the user chooses the recent chip
+- **THEN** the code is in the territory field and its stores are listed
 
 #### Scenario: Different project
 - **WHEN** a code is remembered for project A and the user opens Step 1 for project B
-- **THEN** the territory field for project B is not pre-filled from project A
+- **THEN** no recent chip from project A is shown for project B
 
 #### Scenario: Option turned off
 - **WHEN** the user turns the option off
-- **THEN** the stored code for the project is removed, and the next visit starts with an empty territory field
+- **THEN** the stored code for the project is removed and its chip disappears
 
 #### Scenario: Remembered code no longer valid
 - **WHEN** the remembered code is not among the project's territory codes any more
-- **THEN** the field is pre-filled, the store area says no territory matches that code, and the remembered code is removed
+- **THEN** no chip is shown and the remembered code is removed
 
 ### Requirement: Projects without territory list stores directly
 For a project whose territory mode is "none", Step 1 SHALL hide the territory field and the remember option, and list the project's stores across all customers straight away.
@@ -117,6 +140,48 @@ Both filters SHALL apply together.
 #### Scenario: Nothing matches
 - **WHEN** the filters leave no stores
 - **THEN** the store area says no stores match and suggests clearing the search
+
+### Requirement: Long store lists are shown in pages of 8 rows
+Step 1 SHALL show the store cards in pages of 8 grid rows, counted in the number of cards per row at the current width (32 cards at 4 per row, 16 at 2 per row).
+When the stores do not fit on one page, Step 1 SHALL show a pager under the grid with "Previous", the page numbers and "Next", mark the current page, and disable "Previous" on the first page and "Next" on the last.
+With more than 7 pages, the pager SHALL show the first page, the last page and the pages next to the current one, with a gap mark in between.
+Step 1 SHALL say which stores are shown, for example "Showing 33-64 of 120 stores", and announce it when the page changes.
+Changing the page SHALL bring the top of the store grid into view.
+The list SHALL go back to its first page when the territory, the search text or the customer filter changes.
+When the cards per row change, the page SHALL be the one holding the first store shown before.
+When Step 1 opens with a store selected, it SHALL show the page holding that store.
+
+#### Scenario: More than 8 rows of stores
+- **WHEN** the territory has 120 stores and the grid shows 4 cards per row
+- **THEN** stores 1 to 32 are shown, with "Showing 1-32 of 120 stores", pages 1 to 4 with page 1 current, and "Previous" disabled
+
+#### Scenario: Next page
+- **WHEN** the user presses "Next"
+- **THEN** stores 33 to 64 are shown, the count says "Showing 33-64 of 120 stores", and page 2 is current
+
+#### Scenario: Choosing a page number
+- **WHEN** the user presses page 4
+- **THEN** stores 97 to 120 are shown and "Next" is disabled
+
+#### Scenario: Stores fit on one page
+- **WHEN** the stores fit in 8 rows
+- **THEN** no pager is shown
+
+#### Scenario: Many pages
+- **WHEN** there are 10 pages and page 5 is current
+- **THEN** the pager shows pages 1, 4, 5, 6 and 10, with a gap mark between 1 and 4 and between 6 and 10
+
+#### Scenario: Narrow screen
+- **WHEN** the grid shows 2 cards per row
+- **THEN** each page holds 16 store cards
+
+#### Scenario: Filters change
+- **WHEN** the user is on a later page and changes the search text, the customer filter or the territory
+- **THEN** the list shows the first page of the new result
+
+#### Scenario: Returning with a store on a later page
+- **WHEN** the user comes back to Step 1 with a store selected that is on page 3
+- **THEN** page 3 is shown with that store card selected
 
 ### Requirement: Store search in search mode
 In store list mode "search", Step 1 SHALL NOT load the full store list.

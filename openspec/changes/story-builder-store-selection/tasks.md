@@ -53,7 +53,7 @@
 ## 7. Placeholder and end-to-end check
 
 - [x] 7.1 Implement `StepPlaceholder` for Steps 2 and 3 with the chosen store and "Change store"; verify a test that "Change store" returns to Step 1 with the store still selected.
-- [ ] 7.2 Run the app against the staging host for projects 497, 580 and 1414 on a tablet-sized viewport, fix visual issues against the prototype, and check colour contrast in the browser; verify by screenshots attached to the change.
+- [x] 7.2 Run the app against the staging host for projects 497, 580 and 1414 on a tablet-sized viewport, fix visual issues against the prototype, and check colour contrast in the browser; verify by screenshots attached to the change.
 - [ ] 7.3 Run `pnpm test`, `pnpm build` and the PHPUnit suite; verify all pass with no warnings.
 
 ## 8. Searchable territory dropdown
@@ -64,3 +64,26 @@
 - [ ] 8.4 Check Step 1 in the browser at tablet width and run axe with the list open; verify no violations, and that the list sits under the field and scrolls.
 - [x] 8.5 Run `pnpm test` and `pnpm build`; verify all pass with no warnings.
 - [x] 8.6 Make "Remember this territory on this tablet" off by default (shown on when a code is remembered for the project), test-first; verify page tests for the first visit, a code not remembered by default, and a remembered code with the option on.
+
+## 9. Prototype look (screenshots of 2026-12-14)
+
+- [x] 9.1 Top bar as the prototype: "Build your store story" with the project name underneath, and "Start again" (forget store, Step 2 and Step 3 choices, keep the remembered code, go to Step 1), test-first; verify shell DOM tests and the axe check.
+- [x] 9.2 Step 1 as the prototype: "1. Territory code" panel with "Required", the field with a search icon, the "Recent on this tablet" chip (field always empty), "Find stores" note and the remember option in one row, then "2. Find a store in this territory" with search and customer filter in one row, store cards with the customer name as a coloured logo; verify page DOM tests for the chip scenarios and the axe check.
+
+## 10. Server errors are not reported as a lost session
+
+- [x] 10.1 In `TabappV2Client`, map a success body that is a whole HTML page to `unauthenticated` and any other non-JSON text to a server failure; verify by client tests ("Class not found" and a PHP error snippet are server failures, a sign-in page is unauthenticated) and a shell test that shows "could not load this project" with "Try again" for "Class not found".
+
+## 11. Store list pages
+
+- [x] 11.1 Add `StoreListWatcher` (browser `ResizeObserver` reading the grid's cards per row) and a test fake; verify by the page tests below and the browser check.
+- [x] 11.2 Add `pageItems(page, count)` and the `Pager` component; verify by unit tests of `pageItems` (7 or fewer pages, gaps at both ends, near the start, near the end).
+- [x] 11.3 Show the store cards in pages of 8 rows with the pager and "Showing N-M of T stores", back to the first page on territory, search or customer change, the first shown store kept when the cards per row change, and the selected store's page on return; verify by page tests in `store-step-page.pages.spec.ts` and the axe check with the pager shown.
+- [ ] 11.4 Check in the browser at desktop and tablet width with a territory of more than 32 stores; verify the pages, the pager and that the grid top comes into view on a page change.
+
+## 12. Customer logos on store cards
+
+- [x] 12.1 Add `domain/CustomerLogos` (png, jpg, jpeg lookup by GID under a given root, version from the change time) and use it in `Stores` to add `customerLogo` to each row; verify by PHPUnit tests (each extension, the order, none found, the version) and a scripted local `Stores` request for project 2132 showing the Co-op path.
+- [x] 12.2 Show the logo image on the store card, falling back to the name badge when there is no logo or the image fails to load; verify by Step 1 page tests and the axe check.
+- [ ] 12.3 Check Step 1 in the browser for project 2132; verify the Co-op logo on the cards and the badge for customers without a file.
+

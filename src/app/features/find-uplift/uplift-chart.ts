@@ -50,7 +50,12 @@ export class UpliftChart {
 
   protected readonly width = WIDTH;
   protected readonly height = HEIGHT;
-  protected readonly plot = { left: LEFT, right: WIDTH - RIGHT, top: TOP, bottom: TOP + PLOT_HEIGHT };
+  protected readonly plot = {
+    left: LEFT,
+    right: WIDTH - RIGHT,
+    top: TOP,
+    bottom: TOP + PLOT_HEIGHT,
+  };
 
   protected readonly scale = computed(() => {
     const { start, end } = this.range();
@@ -97,8 +102,15 @@ export class UpliftChart {
     const labels = this.labels();
     const count = Math.min(8, points.length);
     const chosen = new Set<number>();
-    for (let t = 0; t < count; t++) chosen.add(Math.round((t * (points.length - 1)) / Math.max(1, count - 1)));
-    return [...chosen].map((i) => ({ x: points[i].x, label: labels[points[i].index] ?? '' }));
+    for (let t = 0; t < count; t++)
+      chosen.add(Math.round((t * (points.length - 1)) / Math.max(1, count - 1)));
+    const last = points.length - 1;
+    // The first and last labels start and end at their weeks, so they stay inside the chart.
+    return [...chosen].map((i) => ({
+      x: points[i].x,
+      label: labels[points[i].index] ?? '',
+      anchor: last > 0 && i === 0 ? 'start' : last > 0 && i === last ? 'end' : 'middle',
+    }));
   });
 
   /** Each shown week's tap target: a full-height column centred on the week. */
@@ -186,7 +198,8 @@ export class UpliftChart {
     if (box.width > 0 && points.length > 0) {
       const x = ((event.clientX - box.left) / box.width) * WIDTH;
       let nearest = points[0];
-      for (const point of points) if (Math.abs(point.x - x) < Math.abs(nearest.x - x)) nearest = point;
+      for (const point of points)
+        if (Math.abs(point.x - x) < Math.abs(nearest.x - x)) nearest = point;
       return nearest.index;
     }
     const target = (event.target as Element | null)?.closest('[data-index]');
@@ -200,7 +213,9 @@ export class UpliftChart {
 }
 
 function path(points: readonly Point[]): string {
-  return points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+  return points
+    .map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
+    .join(' ');
 }
 
 /** A y-axis from a little below the lowest to a little above the highest value, in round steps. */

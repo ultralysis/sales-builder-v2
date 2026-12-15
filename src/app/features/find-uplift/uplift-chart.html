@@ -6,63 +6,91 @@
   [attr.aria-label]="label() + '. Use the Left and Right arrow keys to inspect a week.'"
   (keydown)="onKeydown($event)"
 >
-<svg
-  #svg
-  class="chart"
-  [attr.viewBox]="'0 0 ' + width + ' ' + height"
-  aria-hidden="true"
-  (pointerleave)="cancelDrag()"
-  (pointercancel)="cancelDrag()"
->
-  @for (line of gridLines(); track $index) {
-    <line class="chart__grid" [attr.x1]="plot.left" [attr.x2]="plot.right" [attr.y1]="line.y" [attr.y2]="line.y" />
-    <text class="chart__axis" [attr.x]="plot.left - 9" [attr.y]="line.y + 4" text-anchor="end">{{ line.label }}</text>
-  }
-  @for (tick of ticks(); track $index) {
-    <text class="chart__axis" [attr.x]="tick.x" [attr.y]="height - 12" text-anchor="middle">{{ tick.label }}</text>
-  }
-  @if (inspected() !== null && highlight(); as week) {
-    <line class="chart__marker" [attr.x1]="week.x" [attr.x2]="week.x" [attr.y1]="plot.top" [attr.y2]="plot.bottom" />
-  }
-  <path class="chart__line" [attr.d]="beforePath()" />
-  @if (inspected() !== null) {
-    <path class="chart__line chart__line--after" [attr.d]="afterPath()" />
-  }
-  @for (point of points(); track point.index) {
-    <circle
-      data-testid="chart-week"
-      class="chart__point"
-      [class.chart__point--after]="point.after"
-      [attr.cx]="point.x"
-      [attr.cy]="point.y"
-      r="3.5"
-    />
-  }
-  @if (dragBand(); as band) {
-    <rect class="chart__drag" [attr.x]="band.x" [attr.y]="plot.top" [attr.width]="band.width" [attr.height]="plot.bottom - plot.top" />
-  }
-  @for (column of columns(); track column.index) {
-    <rect
-      class="chart__hit"
-      data-testid="chart-hit"
-      [attr.data-index]="column.index"
-      [attr.x]="column.x"
-      [attr.y]="plot.top"
-      [attr.width]="column.width"
-      [attr.height]="plot.bottom - plot.top"
-      (pointerdown)="onPointerDown($event)"
-      (pointermove)="onPointerMove($event)"
-      (pointerup)="onPointerUp($event)"
-    />
-  }
-  @if (highlight(); as week) {
-    <circle
-      class="chart__highlight"
-      [class.chart__highlight--inspected]="inspected() !== null"
-      [attr.cx]="week.x"
-      [attr.cy]="week.y"
-      r="7"
-    />
-  }
-</svg>
+  <svg
+    #svg
+    class="chart"
+    [attr.viewBox]="'0 0 ' + width + ' ' + height"
+    aria-hidden="true"
+    (pointerleave)="cancelDrag()"
+    (pointercancel)="cancelDrag()"
+  >
+    @for (line of gridLines(); track $index) {
+      <line
+        class="chart__grid"
+        [attr.x1]="plot.left"
+        [attr.x2]="plot.right"
+        [attr.y1]="line.y"
+        [attr.y2]="line.y"
+      />
+      <text class="chart__axis" [attr.x]="plot.left - 9" [attr.y]="line.y + 4" text-anchor="end">
+        {{ line.label }}
+      </text>
+    }
+    @for (tick of ticks(); track $index) {
+      <text
+        class="chart__axis"
+        data-testid="chart-date"
+        [attr.x]="tick.x"
+        [attr.y]="height - 12"
+        [attr.text-anchor]="tick.anchor"
+      >
+        {{ tick.label }}
+      </text>
+    }
+    @if (inspected() !== null && highlight(); as week) {
+      <line
+        class="chart__marker"
+        [attr.x1]="week.x"
+        [attr.x2]="week.x"
+        [attr.y1]="plot.top"
+        [attr.y2]="plot.bottom"
+      />
+    }
+    <path class="chart__line" [attr.d]="beforePath()" />
+    @if (inspected() !== null) {
+      <path class="chart__line chart__line--after" [attr.d]="afterPath()" />
+    }
+    @for (point of points(); track point.index) {
+      <circle
+        data-testid="chart-week"
+        class="chart__point"
+        [class.chart__point--after]="point.after"
+        [attr.cx]="point.x"
+        [attr.cy]="point.y"
+        r="3.5"
+      />
+    }
+    @if (dragBand(); as band) {
+      <rect
+        class="chart__drag"
+        [attr.x]="band.x"
+        [attr.y]="plot.top"
+        [attr.width]="band.width"
+        [attr.height]="plot.bottom - plot.top"
+      />
+    }
+    @for (column of columns(); track column.index) {
+      <rect
+        class="chart__hit"
+        data-testid="chart-hit"
+        [attr.data-index]="column.index"
+        [attr.x]="column.x"
+        [attr.y]="plot.top"
+        [attr.width]="column.width"
+        [attr.height]="plot.bottom - plot.top"
+        (pointerdown)="onPointerDown($event)"
+        (pointermove)="onPointerMove($event)"
+        (pointerup)="onPointerUp($event)"
+      />
+    }
+    @if (highlight(); as week) {
+      <circle
+        class="chart__highlight"
+        [class.chart__highlight--inspected]="inspected() !== null"
+        [attr.cx]="week.x"
+        [attr.cy]="week.y"
+        r="7"
+      />
+    }
+  </svg>
 </div>

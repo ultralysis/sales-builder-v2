@@ -23,7 +23,11 @@ describe('slide canvas', () => {
   it('draws every text line, card and the chart labels', () => {
     const canvas = new RecordingCanvas();
     const context = canvas.getContext();
-    const slide = buildSlide(FACTS, { ...defaultInputs(), headline: 'Nutella up 54%' }, canvasMeasure(context as unknown as CanvasRenderingContext2D));
+    const slide = buildSlide(
+      FACTS,
+      { ...defaultInputs(), headline: 'Nutella up 54%' },
+      canvasMeasure(context as unknown as CanvasRenderingContext2D),
+    );
 
     drawSlide(context as unknown as CanvasRenderingContext2D, slide, NO_IMAGES);
 
@@ -38,9 +42,46 @@ describe('slide canvas', () => {
         '£232',
         '5 Dec 2025',
         '27 Nov 2026',
-        'Add a photo',
       ]),
     );
+  });
+
+  it('draws the prototype look: off-white page, green title, the STORE PHOTO frame and a bright green change card', () => {
+    const canvas = new RecordingCanvas();
+    const context = canvas.getContext();
+    const slide = buildSlide(
+      FACTS,
+      defaultInputs(),
+      canvasMeasure(context as unknown as CanvasRenderingContext2D),
+    );
+
+    drawSlide(context as unknown as CanvasRenderingContext2D, slide, NO_IMAGES);
+
+    expect(context.rectFills[0]).toBe('#fbfaf6');
+    expect(context.textFills.get('Asda GOOSE GREEN ASD | NUTELLA')).toBe('#2d7637');
+    expect(context.textFills.get('WHAT HAPPENED IN STORE')).toBe('#2d7637');
+    expect(context.rectFills).toContain('#e6e2d4');
+    expect(context.textFills.get('STORE PHOTO')).toBe('#52704f');
+    expect(context.textFills.get('Choose a photo from your tablet')).toBe('#52704f');
+    expect(context.rectFills).toContain('#4cbb5b');
+  });
+
+  it('draws no placeholder once a photo is chosen', () => {
+    const canvas = new RecordingCanvas();
+    const context = canvas.getContext();
+    const slide = buildSlide(
+      FACTS,
+      defaultInputs(),
+      canvasMeasure(context as unknown as CanvasRenderingContext2D),
+    );
+
+    drawSlide(context as unknown as CanvasRenderingContext2D, slide, {
+      ...NO_IMAGES,
+      photo: new RecordingCanvas() as unknown as HTMLCanvasElement,
+    });
+
+    expect(context.texts).not.toContain('STORE PHOTO');
+    expect(context.calls).toContain('drawImage');
   });
 
   it('exports a 1600 x 900 PNG named from the customer, store and week end', () => {
@@ -48,11 +89,17 @@ describe('slide canvas', () => {
     const downloads: { url: string; name: string }[] = [];
     const slide = buildSlide(FACTS, defaultInputs(), (text, font) => text.length * font.size * 0.5);
 
-    exportPng(slide, NO_IMAGES, () => canvas as unknown as HTMLCanvasElement, 'asda-goose-green-asd-2026-07-03.png', (url: string, name: string) =>
-      downloads.push({ url, name }),
+    exportPng(
+      slide,
+      NO_IMAGES,
+      () => canvas as unknown as HTMLCanvasElement,
+      'asda-goose-green-asd-2026-07-03.png',
+      (url: string, name: string) => downloads.push({ url, name }),
     );
 
     expect([canvas.width, canvas.height]).toEqual([1600, 900]);
-    expect(downloads).toEqual([{ url: 'data:image/png;base64,UkVDT1JERUQ=', name: 'asda-goose-green-asd-2026-07-03.png' }]);
+    expect(downloads).toEqual([
+      { url: 'data:image/png;base64,UkVDT1JERUQ=', name: 'asda-goose-green-asd-2026-07-03.png' },
+    ]);
   });
 });

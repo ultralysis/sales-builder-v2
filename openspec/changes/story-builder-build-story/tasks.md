@@ -34,3 +34,10 @@
 - [x] 6.1 Run the axe check of Step 3 with a photo, caption, sticker and feedback; verify no violations.
 - [ ] 6.2 Open project 2132 from the local portal on a tablet-sized viewport, build a story with each layout, download the PNG and the PowerPoint, open the PowerPoint, and check a saved row in the table; verify the result against the prototype, fix visual issues, and check colour contrast.
 - [x] 6.3 Update `docs/local-setup.md` with the stories table step, then run `pnpm test`, `pnpm build`, the `tabappv2` PHPUnit suite and `openspec validate story-builder-build-story --strict`; verify all pass with no warnings.
+
+## 7. Prototype look (screenshots of 2026-12-14)
+
+- [x] 7.1 Add the slide options ("Show customer logo" on by default, naming the customer in the footer; "Show stock" unavailable with its note), test-first; verify page DOM tests.
+- [x] 7.2 Restyle Step 3 as the prototype: the slide in its grey shell beside the "Tell the story" panel, tabs, bordered blocks for preset (with its hint), layout pictures "Photo-led / Sales-led / Simple win", "WHAT HAPPENED IN STORE" with edit and reset icons, "Edit headline (optional)" that opens, slide options, then "Back to chart" and "Download slide PNG" with "Download PowerPoint"; verify the page tests and the axe check.
+- [x] 7.3 Finish the prototype look of Step 3 (screenshot of 2026-12-15): the "Adjust your photo" panel (Improve the photo pop-up, Reset photo, Done with photo and "Photo ready ✓", zoom value, the caption inside with the placement button and the colour pop-up), sticker picture buttons, and the slide drawn on the off-white page with the green title, the "STORE PHOTO" frame and the bright green change card, in the PNG and the PowerPoint; verify page tests, slide and PowerPoint tests, and the axe check.
+

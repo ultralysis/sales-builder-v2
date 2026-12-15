@@ -2,11 +2,20 @@ import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { StoryFlow } from '../../flow/story-flow';
 import { FakeTabappV2Client } from '../../../testing/fake-tabapp-v2-client';
-import { buttonNamed, openApp, pointerClick, resetLocation, textOf } from '../../../testing/open-app';
+import {
+  buttonNamed,
+  openApp,
+  pointerClick,
+  resetLocation,
+  textOf,
+} from '../../../testing/open-app';
 import { RDM_STORES } from '../../../testing/sample-data';
 
 async function openStep2(client = new FakeTabappV2Client()) {
-  const app = await openApp('/uplift', { client, before: () => TestBed.inject(StoryFlow).chooseStore(RDM_STORES[0]) });
+  const app = await openApp('/uplift', {
+    client,
+    before: () => TestBed.inject(StoryFlow).chooseStore(RDM_STORES[0]),
+  });
   await app.settle();
   return app;
 }
@@ -20,7 +29,7 @@ describe('Step 2 use this week', () => {
 
   it('keeps the inspected week as the activity week and opens Step 3', async () => {
     const { root, settle } = await openStep2();
-    buttonNamed(root, 'Brand')?.click();
+    buttonNamed(root, 'Brand Range')?.click();
     await settle();
     pointerClick(weekColumn(root, 30));
     await settle();
@@ -35,7 +44,7 @@ describe('Step 2 use this week', () => {
     const activity = TestBed.inject(StoryFlow).activity();
     expect(activity?.weekIndex).toBe(30);
     expect(activity?.week.endDate).toBe('2026-07-03');
-    expect(activity?.level).toBe('agg1');
+    expect(activity?.level).toBe('agg2');
     expect(activity?.items).toEqual(['NUTELLA']);
     expect(activity?.window).toBe(4);
     expect(activity?.title).toBe('NUTELLA');
@@ -58,7 +67,9 @@ describe('Step 2 use this week', () => {
 
     expect(buttonNamed(root, 'Units')?.getAttribute('aria-pressed')).toBe('true');
     expect(buttonNamed(root, 'Brand')?.getAttribute('aria-pressed')).toBe('true');
-    expect(textOf(root.querySelector('[data-testid="week-detail"]'))).toContain('Week ending 3 Jul 2026');
+    expect(textOf(root.querySelector('[data-testid="week-detail"]'))).toContain(
+      'Week ending 3 Jul 2026',
+    );
   });
 
   it('starts afresh when Step 2 opens for another store', async () => {

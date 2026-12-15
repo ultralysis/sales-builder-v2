@@ -1,4 +1,4 @@
-import { ApplicationRef, Provider } from '@angular/core';
+import { ApplicationRef, EnvironmentProviders, Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideAppRouter } from '../app/app.routes';
@@ -13,8 +13,8 @@ export interface OpenAppOptions {
   client?: FakeTabappV2Client;
   /** Browser storage seen by the app; a fresh empty one by default. */
   storage?: MemoryStorage;
-  /** Extra providers, for example a test storage. */
-  providers?: Provider[];
+  /** Extra providers, added last so they can replace the app's, for example a test storage or the real client. */
+  providers?: (Provider | EnvironmentProviders)[];
   /** Runs before the first navigation, for example to choose a store. */
   before?: () => void;
 }
@@ -55,7 +55,8 @@ export function resetLocation(): void {
 
 /** Types into a text field the way a user does: sets the value and fires "input". */
 export function typeInto(field: Element | null, value: string): void {
-  if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) throw new Error('Expected a text field');
+  if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement))
+    throw new Error('Expected a text field');
   field.value = value;
   field.dispatchEvent(new Event('input', { bubbles: true }));
 }
@@ -70,8 +71,16 @@ export function press(element: Element | null, key: string): void {
 /** Clicks an element the way a mouse or finger does: pointer and mouse events, then "click". */
 export function pointerClick(element: Element | null): void {
   if (!(element instanceof Element)) throw new Error('Nothing to click');
-  const init = { bubbles: true, cancelable: true, button: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true };
-  const PointerCtor: typeof MouseEvent = typeof PointerEvent === 'function' ? PointerEvent : MouseEvent;
+  const init = {
+    bubbles: true,
+    cancelable: true,
+    button: 0,
+    pointerId: 1,
+    pointerType: 'mouse',
+    isPrimary: true,
+  };
+  const PointerCtor: typeof MouseEvent =
+    typeof PointerEvent === 'function' ? PointerEvent : MouseEvent;
   element.dispatchEvent(new PointerCtor('pointerdown', init));
   element.dispatchEvent(new MouseEvent('mousedown', init));
   if (element instanceof HTMLElement || element instanceof SVGElement) element.focus();
@@ -84,12 +93,15 @@ export function pointerClick(element: Element | null): void {
 export function comboboxOptions(combobox: Element | null): string[] {
   const id = combobox?.getAttribute('aria-controls');
   const list = id ? document.getElementById(id) : null;
-  return [...(list?.querySelectorAll('[role="option"]') ?? [])].map((option) => option.textContent?.trim() ?? '');
+  return [...(list?.querySelectorAll('[role="option"]') ?? [])].map(
+    (option) => option.textContent?.trim() ?? '',
+  );
 }
 
 /** Chooses a file in a file field, as the tablet's picker does, and fires "change". */
 export function chooseFile(field: Element | null, file: File): void {
-  if (!(field instanceof HTMLInputElement) || field.type !== 'file') throw new Error('Expected a file field');
+  if (!(field instanceof HTMLInputElement) || field.type !== 'file')
+    throw new Error('Expected a file field');
   Object.defineProperty(field, 'files', { value: [file], configurable: true });
   field.dispatchEvent(new Event('change', { bubbles: true }));
 }
@@ -103,15 +115,25 @@ export function choose(select: Element | null, optionText: string): void {
   select.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-export function byLabel<T extends Element = HTMLElement>(root: HTMLElement, label: string): T | null {
-  const labelEl = [...root.querySelectorAll('label')].find((l) => l.textContent?.trim().startsWith(label));
+export function byLabel<T extends Element = HTMLElement>(
+  root: HTMLElement,
+  label: string,
+): T | null {
+  const labelEl = [...root.querySelectorAll('label')].find((l) =>
+    l.textContent?.trim().startsWith(label),
+  );
   const id = labelEl?.getAttribute('for');
   if (id) return root.querySelector<T>(`#${CSS.escape(id)}`);
-  return (labelEl?.querySelector('input, select') as T | null) ?? root.querySelector<T>(`[aria-label="${label}"]`);
+  return (
+    (labelEl?.querySelector('input, select') as T | null) ??
+    root.querySelector<T>(`[aria-label="${label}"]`)
+  );
 }
 
 export function buttonNamed(root: HTMLElement, name: string): HTMLButtonElement | null {
-  return [...root.querySelectorAll('button')].find((b) => b.textContent?.trim().startsWith(name)) ?? null;
+  return (
+    [...root.querySelectorAll('button')].find((b) => b.textContent?.trim().startsWith(name)) ?? null
+  );
 }
 
 export function textOf(element: Element | null | undefined): string {
@@ -120,4 +142,12 @@ export function textOf(element: Element | null | undefined): string {
 
 export function linkNamed(root: HTMLElement, name: string): HTMLAnchorElement | null {
   return [...root.querySelectorAll('a')].find((a) => textOf(a).includes(name)) ?? null;
+}
+
+/** Opens Step 1 and enters a territory code, as a user does, so its stores are listed. */
+export async function openStep1WithTerritory(code = 'RDM23010', options: OpenAppOptions = {}) {
+  const app = await openApp('/store', options);
+  typeInto(byLabel(app.root, 'Territory code'), code);
+  await app.settle();
+  return app;
 }

@@ -9,8 +9,8 @@ export class StoreStepState {
   /** The project these inputs were first filled for; null until Step 1 first opens. */
   readonly projectId = signal<string | null>(null);
   readonly territoryText = signal('');
-  /** The territory text came from the tablet's memory and has not been edited since. */
-  readonly territoryFromMemory = signal(false);
+  /** The code remembered on this tablet for the project, offered as the "Recent on this tablet" chip. */
+  readonly recentCode = signal<string | null>(null);
   /** Remember the territory on this tablet: off until the user turns it on, or a code is remembered. */
   readonly remember = signal(false);
   readonly searchText = signal('');

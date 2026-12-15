@@ -1,4 +1,10 @@
-import { Customer, LevelItem, ProjectConfig, Store, WeekSales } from '../app/core/api/tabapp-v2.types';
+import {
+  Customer,
+  LevelItem,
+  ProjectConfig,
+  Store,
+  WeekSales,
+} from '../app/core/api/tabapp-v2.types';
 
 /** Shaped like the prototype's demo data: three territories, three customers. */
 export const TERRITORY_CONFIG: ProjectConfig = {
@@ -38,17 +44,73 @@ export const CUSTOMERS: Customer[] = [
 
 /** Stores of territory RDM23010, sorted by customer then name as the backend returns them. */
 export const RDM_STORES: Store[] = [
-  { gid: 1, customer: 'Asda', customerColor: '#78BE21', sno: '4949', name: 'Wolverhampton ASDA' },
-  { gid: 3, customer: "Sainsbury's", customerColor: null, sno: '1065', name: 'Solihull' },
-  { gid: 3, customer: "Sainsbury's", customerColor: null, sno: '3289', name: 'Swansea City' },
-  { gid: 5, customer: 'Tesco', customerColor: '#00539F', sno: '1065', name: 'Birmingham New Street' },
-  { gid: 5, customer: 'Tesco', customerColor: '#00539F', sno: '5331', name: 'Carmarthen Extra' },
-  { gid: 5, customer: 'Tesco', customerColor: '#00539F', sno: '5218', name: 'Llanelli Parc Trostre' },
+  {
+    gid: 1,
+    customer: 'Asda',
+    customerColor: '#78BE21',
+    customerLogo: null,
+    sno: '4949',
+    name: 'Wolverhampton ASDA',
+  },
+  {
+    gid: 3,
+    customer: "Sainsbury's",
+    customerColor: null,
+    customerLogo: null,
+    sno: '1065',
+    name: 'Solihull',
+  },
+  {
+    gid: 3,
+    customer: "Sainsbury's",
+    customerColor: null,
+    customerLogo: null,
+    sno: '3289',
+    name: 'Swansea City',
+  },
+  {
+    gid: 5,
+    customer: 'Tesco',
+    customerColor: '#00539F',
+    customerLogo: null,
+    sno: '1065',
+    name: 'Birmingham New Street',
+  },
+  {
+    gid: 5,
+    customer: 'Tesco',
+    customerColor: '#00539F',
+    customerLogo: null,
+    sno: '5331',
+    name: 'Carmarthen Extra',
+  },
+  {
+    gid: 5,
+    customer: 'Tesco',
+    customerColor: '#00539F',
+    customerLogo: null,
+    sno: '5218',
+    name: 'Llanelli Parc Trostre',
+  },
 ];
 
 export const SW_STORES: Store[] = [
-  { gid: 1, customer: 'Asda', customerColor: '#78BE21', sno: '3812', name: 'Swansea Pontardulais Road' },
-  { gid: 5, customer: 'Tesco', customerColor: '#00539F', sno: '1087', name: 'Neath Extra' },
+  {
+    gid: 1,
+    customer: 'Asda',
+    customerColor: '#78BE21',
+    customerLogo: null,
+    sno: '3812',
+    name: 'Swansea Pontardulais Road',
+  },
+  {
+    gid: 5,
+    customer: 'Tesco',
+    customerColor: '#00539F',
+    customerLogo: null,
+    sno: '1087',
+    name: 'Neath Extra',
+  },
 ];
 
 /** The sample store's brands, highest 52-week value first, as LevelItems returns them. */
@@ -79,7 +141,11 @@ export function sampleWeek(index: number): { year: number; week: number; endDate
   const end = new Date(Date.UTC(2025, 11, 5 + 7 * index));
   const ordinal = 48 + index;
   const year = ordinal > 52 ? 2026 : 2025;
-  return { year, week: ordinal > 52 ? ordinal - 52 : ordinal, endDate: end.toISOString().slice(0, 10) };
+  return {
+    year,
+    week: ordinal > 52 ? ordinal - 52 : ordinal,
+    endDate: end.toISOString().slice(0, 10),
+  };
 }
 
 /** The sample store's weekly sales for the whole store, or for the given brands combined. */
@@ -95,7 +161,10 @@ export function sampleStoreWeeks(brands?: readonly string[]): WeekSales[] {
 /** The sample store's brands with their 52-week totals, highest value first. */
 export function sampleBrandItems(): LevelItem[] {
   return BRANDS.map((name) => {
-    const value = Array.from({ length: 52 }, (_, i) => brandValue(name, i)).reduce((a, b) => a + b, 0);
+    const value = Array.from({ length: 52 }, (_, i) => brandValue(name, i)).reduce(
+      (a, b) => a + b,
+      0,
+    );
     return { name, value, units: Math.round(value / 2) };
   });
 }

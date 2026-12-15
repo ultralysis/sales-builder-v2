@@ -2,6 +2,7 @@
   <div class="territory__code">
     <label class="sb-field-label" for="territory-code">Territory code</label>
     <div class="territory__control">
+      <span class="territory__search" aria-hidden="true">&#8981;</span>
       <input
         id="territory-code"
         class="sb-input territory__input"
@@ -19,7 +20,11 @@
         [(expanded)]="expanded"
         (click)="open()"
       />
-      <span class="territory__chevron" [class.territory__chevron--open]="expanded()" aria-hidden="true"></span>
+      <span
+        class="territory__chevron"
+        [class.territory__chevron--open]="expanded()"
+        aria-hidden="true"
+      ></span>
 
       <ng-template ngComboboxPopup [combobox]="combobox">
         <div class="territory__popup">
@@ -47,11 +52,22 @@
         </div>
       </ng-template>
     </div>
-    <p id="territory-help" class="sb-helper">Type part of your territory code, or choose it from the list.</p>
+    @if (recent(); as code) {
+      <button type="button" class="territory__recent" (click)="useRecent.emit()">
+        Recent on this tablet: {{ code }}
+      </button>
+    }
+    <p id="territory-help" class="sb-helper">
+      Type part of your territory code, or choose it from the list.
+    </p>
 
     <div class="cdk-visually-hidden" aria-live="polite">
       {{ expanded() && suggestions().length === 0 ? 'No territory matches ' + text().trim() : '' }}
     </div>
+  </div>
+  <div class="territory__find">
+    <p class="sb-field-label">Find stores</p>
+    <p class="territory__note">All customers and stores in the territory appear together below.</p>
   </div>
   <label class="territory__remember">
     <input type="checkbox" [checked]="remember()" (change)="onRememberChange($event)" />

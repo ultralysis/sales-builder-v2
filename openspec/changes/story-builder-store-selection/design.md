@@ -142,6 +142,11 @@ That reuses tested legacy SQL, but it keeps the unquoted concatenation listed as
 
 `Stores` always loads the full store list for the scope (the territory, or the whole project) as rows of `{ gid, customer, customerColor, sno, name }`, sorted by customer then store name.
 `customerColor` comes from `data_color_config` with the same ranking `InitialiseProject` uses, and is `null` when no row matches.
+Each row also carries `customerLogo`: the site path of the customer's logo in `/assets/img/apk-group-logo/` (the folder legacy Sales Builder uses, by GID), or `null`.
+`domain/CustomerLogos` looks for `<gid>.png`, `<gid>.jpg` and `<gid>.jpeg` under the document root in that order, as the portal's `AdminLogin` does for company logos, once per GID per request, and adds `?v=<file change time>` so a replaced file is fetched again.
+The path is relative to the site root, so it works on every host and through the dev proxy.
+Because `Stores` answers are cached by URL, a logo added later shows once the project's cache is cleared, as with other settings.
+The card falls back to the name badge when `customerLogo` is `null` or the image fires `error`.
 The list is cached in Redis under a `tabappv2` key built from the project ID, the territory and the client settings class.
 In "full" mode the whole list is returned, along with the customers it contains.
 In "search" mode, `StoreMatcher` filters the cached list by `q` and `customer` and returns the first 50 plus a `truncated` flag.
@@ -258,9 +263,20 @@ Backend:
 
 The TDD skill requires these seams to be confirmed with the user before the first test is written.
 
+### Store list pages
+
+Step 1 shows the store cards in pages of 8 grid rows, so a territory of hundreds of stores opens quickly on a tablet and the user can move through it with a pager (Previous, page numbers, Next).
+This replaced an earlier "Load more" and load-on-scroll design at the user's request on 2026-12-15.
+A page is 8 times the number of cards per row, read from the grid's computed `grid-template-columns` by a `ResizeObserver`, so it follows the 4, 3, 2 and 1 column breakpoints without repeating them in TypeScript.
+The watcher sits behind a `StoreListWatcher` service (`watch(grid, { columns })`, returning a stop function), so the page tests replace it with a fake that sets the column count by hand.
+The page keeps the index of the first store of the page as a `linkedSignal` of the visible stores: a new territory, search text or customer filter starts again at the first store (or at the selected store, when Step 1 opens with one), and a change in cards per row keeps that store on the page.
+The page numbers come from a pure `pageItems(page, count)` function (all pages up to 7, otherwise the first, the last and the current one's neighbours with gap marks), shown by a small `Pager` component that marks the current page with `aria-current="page"`.
+After a page change the top of the grid is scrolled into view and focus stays on the pager button that was pressed, and the "Showing 33-64 of 120 stores" text is a polite live region.
+
 ## Risks / Trade-offs
 
-- [A proxy or server change could turn the 302 into another shape] -> `TabappV2Client` also maps any non-JSON success body to `unauthenticated`, and its tests cover both shapes.
+- [A proxy or server change could turn the 302 into another shape] -> `TabappV2Client` also maps a success body that is a whole HTML page (`<!DOCTYPE` or `<html`) to `unauthenticated`, and its tests cover both shapes.
+  Any other text, such as comphp's `die('Class not found')` when the backend checkout lacks `tabappv2`, or a PHP error printed as text, is a server failure, so the user is offered "Try again" and is not told to sign in again.
 - [The portal's `var` token may be single-use] -> The dev sign-in steps say to open a fresh portal link when the session is lost.
 - [Client settings classes may differ in table and field names (`storetable`, `territoryField`, `market_settings`)] -> The HTTP check covers one project from every settings-class family, and `ProjectConfig` returns `CONFIG_INVALID` naming the missing setting instead of guessing.
 - [Store numbers repeat across customers] -> The store key is `{ gid, sno }` everywhere.

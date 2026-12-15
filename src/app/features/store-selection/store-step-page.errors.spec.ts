@@ -1,14 +1,15 @@
 import { throwError } from 'rxjs';
 import { ApiFailure } from '../../core/api/api-error';
 import { FakeTabappV2Client } from '../../../testing/fake-tabapp-v2-client';
-import { MemoryStorage } from '../../../testing/memory-storage';
-import { buttonNamed, byLabel, openApp, resetLocation, textOf } from '../../../testing/open-app';
-
-function rememberedRdm() {
-  const storage = new MemoryStorage();
-  storage.setItem('sales-builder-v2.territory.P497', 'RDM23010');
-  return storage;
-}
+import {
+  buttonNamed,
+  byLabel,
+  openApp,
+  openStep1WithTerritory,
+  resetLocation,
+  textOf,
+  typeInto,
+} from '../../../testing/open-app';
 
 describe('Step 1 errors', () => {
   afterEach(resetLocation);
@@ -17,7 +18,7 @@ describe('Step 1 errors', () => {
     const client = new FakeTabappV2Client();
     const working = client.onStores;
     client.onStores = () => throwError(() => new ApiFailure({ kind: 'server' }));
-    const { root, settle } = await openApp('/store', { client, storage: rememberedRdm() });
+    const { root, settle } = await openStep1WithTerritory('RDM23010', { client });
 
     const area = root.querySelector('[data-testid="store-area"]');
     expect(textOf(area)).toContain('could not load the stores');
@@ -27,7 +28,9 @@ describe('Step 1 errors', () => {
     buttonNamed(area as HTMLElement, 'Try again')?.click();
     await settle();
 
-    expect(textOf(root.querySelector('[data-testid="store-area"]'))).not.toContain('could not load the stores');
+    expect(textOf(root.querySelector('[data-testid="store-area"]'))).not.toContain(
+      'could not load the stores',
+    );
     expect(root.querySelectorAll('[data-testid="store-card"]').length).toBe(6);
   });
 
@@ -35,7 +38,7 @@ describe('Step 1 errors', () => {
     const client = new FakeTabappV2Client();
     const working = client.onTerritories;
     client.onTerritories = () => throwError(() => new ApiFailure({ kind: 'network' }));
-    const { root, settle } = await openApp('/store', { client, storage: rememberedRdm() });
+    const { root, settle } = await openApp('/store', { client });
 
     expect(textOf(root)).toContain('could not load the territories');
 
@@ -44,13 +47,15 @@ describe('Step 1 errors', () => {
     await settle();
 
     expect(textOf(root)).not.toContain('could not load the territories');
+    typeInto(byLabel(root, 'Territory code'), 'RDM23010');
+    await settle();
     expect(root.querySelectorAll('[data-testid="store-card"]').length).toBe(6);
   });
 
   it('replaces Step 1 with the sign-in message when the store request is rejected as unauthenticated', async () => {
     const client = new FakeTabappV2Client();
     client.onStores = () => throwError(() => new ApiFailure({ kind: 'unauthenticated' }));
-    const { root } = await openApp('/store', { client, storage: rememberedRdm() });
+    const { root } = await openStep1WithTerritory('RDM23010', { client });
 
     expect(textOf(root.querySelector('h1'))).toContain('Your session has ended');
     expect(textOf(root)).not.toContain('Choose your store');

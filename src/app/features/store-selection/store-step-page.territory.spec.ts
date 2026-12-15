@@ -1,6 +1,7 @@
 import { axeViolations, describeViolations } from '../../../testing/axe';
 import { MemoryStorage } from '../../../testing/memory-storage';
 import {
+  buttonNamed,
   byLabel,
   comboboxOptions,
   openApp,
@@ -23,7 +24,9 @@ function listShown(root: HTMLElement): boolean {
 }
 
 function storeNames(root: HTMLElement) {
-  return [...root.querySelectorAll('[data-testid="store-card"] [data-testid="store-name"]')].map((n) => textOf(n));
+  return [...root.querySelectorAll('[data-testid="store-card"] [data-testid="store-name"]')].map(
+    (n) => textOf(n),
+  );
 }
 
 describe('Step 1 territory', () => {
@@ -90,9 +93,9 @@ describe('Step 1 territory', () => {
     pointerClick(field);
     await settle();
     const id = field?.getAttribute('aria-controls');
-    const option = [...(document.getElementById(id ?? '')?.querySelectorAll('[role="option"]') ?? [])].find(
-      (o) => o.textContent?.trim() === 'BIR10020',
-    );
+    const option = [
+      ...(document.getElementById(id ?? '')?.querySelectorAll('[role="option"]') ?? []),
+    ].find((o) => o.textContent?.trim() === 'BIR10020');
     pointerClick(option ?? null);
     await settle();
 
@@ -174,7 +177,9 @@ describe('Step 1 territory', () => {
     const storage = new MemoryStorage();
     const { root, settle } = await openApp('/store', { storage });
     expect(byLabel<HTMLInputElement>(root, 'Territory code')?.value).toBe('');
-    expect(byLabel<HTMLInputElement>(root, 'Remember this territory on this tablet')?.checked).toBe(false);
+    expect(byLabel<HTMLInputElement>(root, 'Remember this territory on this tablet')?.checked).toBe(
+      false,
+    );
 
     typeInto(byLabel(root, 'Territory code'), 'sw23020');
     await settle();
@@ -197,25 +202,42 @@ describe('Step 1 territory', () => {
     expect(storage.getItem(KEY_497)).toBe('RDM23010');
   });
 
-  it('pre-fills a remembered code and lists its stores', async () => {
+  it('shows a remembered code as a recent chip, with the field empty and the option on', async () => {
     const storage = new MemoryStorage();
     storage.setItem(KEY_497, 'SW23020');
-    const { root } = await openApp('/store', { storage });
+    const { root, client } = await openApp('/store', { storage });
+
+    expect(byLabel<HTMLInputElement>(root, 'Territory code')?.value).toBe('');
+    expect(byLabel<HTMLInputElement>(root, 'Remember this territory on this tablet')?.checked).toBe(
+      true,
+    );
+    expect(textOf(buttonNamed(root, 'Recent on this tablet'))).toBe(
+      'Recent on this tablet: SW23020',
+    );
+    expect(client.storeCalls).toEqual([]);
+  });
+
+  it('puts the recent code in the field and lists its stores when the chip is chosen', async () => {
+    const storage = new MemoryStorage();
+    storage.setItem(KEY_497, 'SW23020');
+    const { root, settle } = await openApp('/store', { storage });
+
+    buttonNamed(root, 'Recent on this tablet')?.click();
+    await settle();
 
     expect(byLabel<HTMLInputElement>(root, 'Territory code')?.value).toBe('SW23020');
-    expect(byLabel<HTMLInputElement>(root, 'Remember this territory on this tablet')?.checked).toBe(true);
     expect(storeNames(root)).toEqual(['Swansea Pontardulais Road', 'Neath Extra']);
   });
 
-  it('does not pre-fill a code remembered for another project', async () => {
+  it('shows no chip for a code remembered for another project', async () => {
     const storage = new MemoryStorage();
     storage.setItem('sales-builder-v2.territory.OTHER', 'SW23020');
     const { root } = await openApp('/store', { storage });
 
-    expect(byLabel<HTMLInputElement>(root, 'Territory code')?.value).toBe('');
+    expect(buttonNamed(root, 'Recent on this tablet')).toBeNull();
   });
 
-  it('removes the remembered code when the option is turned off', async () => {
+  it('removes the remembered code and its chip when the option is turned off', async () => {
     const storage = new MemoryStorage();
     storage.setItem(KEY_497, 'SW23020');
     const { root, settle } = await openApp('/store', { storage });
@@ -224,15 +246,15 @@ describe('Step 1 territory', () => {
     await settle();
 
     expect(storage.getItem(KEY_497)).toBeNull();
+    expect(buttonNamed(root, 'Recent on this tablet')).toBeNull();
   });
 
-  it('keeps a remembered code that is no longer valid in the field, says it matches nothing, and forgets it', async () => {
+  it('forgets a remembered code that is no longer one of the project codes, without a chip', async () => {
     const storage = new MemoryStorage();
     storage.setItem(KEY_497, 'OLD999');
     const { root } = await openApp('/store', { storage });
 
-    expect(byLabel<HTMLInputElement>(root, 'Territory code')?.value).toBe('OLD999');
-    expect(textOf(storeArea(root))).toContain('No territory matches');
+    expect(buttonNamed(root, 'Recent on this tablet')).toBeNull();
     expect(storage.getItem(KEY_497)).toBeNull();
   });
 });

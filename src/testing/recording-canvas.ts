@@ -4,6 +4,10 @@
  */
 export class RecordingContext {
   readonly texts: string[] = [];
+  /** The fill style each text was drawn in, by its text. */
+  readonly textFills = new Map<string, string>();
+  /** The fill style of each filled rectangle, in drawing order. */
+  readonly rectFills: string[] = [];
   readonly calls: string[] = [];
   font = '10px sans-serif';
   fillStyle: string | CanvasGradient | CanvasPattern = '#000';
@@ -18,6 +22,7 @@ export class RecordingContext {
 
   fillText(text: string): void {
     this.texts.push(text);
+    this.textFills.set(text, String(this.fillStyle));
   }
   measureText(text: string): TextMetrics {
     const size = Number(/(\d+(?:\.\d+)?)px/.exec(this.font)?.[1] ?? 10);
@@ -28,6 +33,7 @@ export class RecordingContext {
   }
   fillRect(): void {
     this.calls.push('fillRect');
+    this.rectFills.push(String(this.fillStyle));
   }
   strokeRect(): void {}
   beginPath(): void {}

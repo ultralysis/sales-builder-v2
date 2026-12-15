@@ -76,15 +76,32 @@ export class TabappV2Client {
    * Saves a finished story. The story ID and revision go in the URL, which is all comphp's response
    * cache keys on, so a cached answer can only be for this very save; the texts go in a JSON body.
    */
-  saveStory(projectId: string, story: StorySave, storyId: string, revision: number): Observable<SaveStoryResult> {
-    return this.request<SaveStoryResult>('POST', 'SaveStory', projectId, { storyId, revision }, JSON.stringify(story));
+  saveStory(
+    projectId: string,
+    story: StorySave,
+    storyId: string,
+    revision: number,
+  ): Observable<SaveStoryResult> {
+    return this.request<SaveStoryResult>(
+      'POST',
+      'SaveStory',
+      projectId,
+      { storyId, revision },
+      JSON.stringify(story),
+    );
   }
 
   private get<T>(resource: string, projectId: string, inputs: Inputs): Observable<T> {
     return this.request<T>('GET', resource, projectId, inputs);
   }
 
-  private request<T>(method: 'GET' | 'POST', resource: string, projectId: string, inputs: Inputs, body?: string): Observable<T> {
+  private request<T>(
+    method: 'GET' | 'POST',
+    resource: string,
+    projectId: string,
+    inputs: Inputs,
+    body?: string,
+  ): Observable<T> {
     let params = new HttpParams()
       .set('destination', `tabappv2\\${resource}`)
       .set('projectType', 'sales-builder')
@@ -99,16 +116,23 @@ export class TabappV2Client {
       }
     }
 
-    const options = { params, responseType: 'text' as const, redirect: 'manual' as const, credentials: 'same-origin' as const };
+    const options = {
+      params,
+      responseType: 'text' as const,
+      redirect: 'manual' as const,
+      credentials: 'same-origin' as const,
+    };
     const response =
       method === 'GET'
         ? this.http.get(this.baseUrl, options)
-        : this.http.post(this.baseUrl, body ?? '', { ...options, headers: { 'Content-Type': 'application/json' } });
-    return response
-      .pipe(
-        map((text) => unwrap<T>(parseEnvelope<T>(text) ?? fail(errorFromPage(text)))),
-        catchError((error: unknown) => throwError(() => toFailure(error))),
-      );
+        : this.http.post(this.baseUrl, body ?? '', {
+            ...options,
+            headers: { 'Content-Type': 'application/json' },
+          });
+    return response.pipe(
+      map((text) => unwrap<T>(parseEnvelope<T>(text) ?? fail(errorFromPage(text)))),
+      catchError((error: unknown) => throwError(() => toFailure(error))),
+    );
   }
 }
 
@@ -120,12 +144,17 @@ function parseEnvelope<T>(body: unknown): Envelope<T> | null {
 
 /**
  * A successful response that is not an envelope: comphp's injection filter page ("Invalid Input: <param> = ..."),
- * or any other page, which means the request never reached tabappv2 with a session.
+ * comphp's own JSON answers, a whole HTML page (the portal's sign-in page, when a proxy followed the sign-in
+ * redirect), or any other text, such as comphp's "Class not found" or a PHP error, which is a server failure.
  */
 function errorFromPage(body: string): ApiError {
   const blocked = /^Invalid Input: ([\w>-]+) =/.exec(body);
   if (blocked) {
-    return { kind: 'validation', message: 'The text contains words that cannot be searched.', param: blocked[1] };
+    return {
+      kind: 'validation',
+      message: 'The text contains words that cannot be searched.',
+      param: blocked[1],
+    };
   }
   const json = parseJson(body);
   if (json !== undefined) {
@@ -134,7 +163,12 @@ function errorFromPage(body: string): ApiError {
       ? { kind: 'server', message: 'This project is being updated. Please try again later.' }
       : { kind: 'server' };
   }
-  return { kind: 'unauthenticated' };
+  return isHtmlDocument(body) ? { kind: 'unauthenticated' } : { kind: 'server' };
+}
+
+/** A whole page, starting with a doctype or an html element; PHP's error snippets (`<br />...`) are not. */
+function isHtmlDocument(body: string): boolean {
+  return /^\s*<(!doctype\s+html|html[\s>])/i.test(body);
 }
 
 function parseJson(body: string): unknown {
@@ -158,11 +192,18 @@ function unwrap<T>(envelope: Envelope<T>): T {
   return fail(errorFromEnvelope(envelope.error));
 }
 
-function errorFromEnvelope(error: { code: string; message?: string; param?: string; setting?: string }): ApiError {
+function errorFromEnvelope(error: {
+  code: string;
+  message?: string;
+  param?: string;
+  setting?: string;
+}): ApiError {
   const message = error.message ?? '';
   switch (error.code) {
     case 'VALIDATION':
-      return error.param === undefined ? { kind: 'validation', message } : { kind: 'validation', message, param: error.param };
+      return error.param === undefined
+        ? { kind: 'validation', message }
+        : { kind: 'validation', message, param: error.param };
     case 'PROJECT_NOT_FOUND':
       return { kind: 'projectNotFound', message };
     case 'CONFIG_INVALID':

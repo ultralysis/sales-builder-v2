@@ -1,7 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { StoryFlow } from '../../flow/story-flow';
 import { axeViolations, describeViolations } from '../../../testing/axe';
-import { buttonNamed, byLabel, chooseFile, openApp, press, resetLocation, textOf } from '../../../testing/open-app';
+import {
+  buttonNamed,
+  byLabel,
+  chooseFile,
+  openApp,
+  press,
+  resetLocation,
+  textOf,
+} from '../../../testing/open-app';
 import { sampleActivity } from '../../../testing/sample-activity';
 import { RDM_STORES } from '../../../testing/sample-data';
 import { LoadedPhoto, MAX_PHOTO_BYTES, PhotoLoader } from './photo';
@@ -65,7 +73,9 @@ describe('Step 3 photo', () => {
     chooseFile(byLabel(root, 'Store photo'), image('report.pdf', 1000, 'application/pdf'));
     await settle();
 
-    expect(textOf(root.querySelector('[data-testid="photo-error"]'))).toBe('Choose an image file, such as a photo from your tablet.');
+    expect(textOf(root.querySelector('[data-testid="photo-error"]'))).toBe(
+      'Choose an image file, such as a photo from your tablet.',
+    );
     expect(loader.loaded).toEqual(['shelf.jpg']);
     expect(slideText(root)).toContain('Photo: shelf.jpg');
   });
@@ -76,11 +86,25 @@ describe('Step 3 photo', () => {
     chooseFile(byLabel(root, 'Store photo'), image('huge.jpg', MAX_PHOTO_BYTES + 1));
     await settle();
 
-    expect(textOf(root.querySelector('[data-testid="photo-error"]'))).toContain('larger than 15 MB');
+    expect(textOf(root.querySelector('[data-testid="photo-error"]'))).toContain(
+      'larger than 15 MB',
+    );
     expect(slideText(root)).toContain('No photo');
   });
 
-  it('zooms and moves the photo with the keyboard, and resets the framing', async () => {
+  it('shows the "Adjust your photo" panel with the zoom value once a photo is chosen', async () => {
+    const { root, settle } = await openStep3();
+    expect(root.querySelector('[data-testid="photo-panel"]')).toBeNull();
+
+    chooseFile(byLabel(root, 'Store photo'), image('shelf.jpg'));
+    await settle();
+
+    expect(textOf(root.querySelector('[data-testid="photo-status"]'))).toBe('Adjust your photo');
+    expect(textOf(root.querySelector('[data-testid="zoom-value"]'))).toBe('1×');
+    expect(byLabel(root, 'Photo caption')).not.toBeNull();
+  });
+
+  it('zooms and moves the photo with the keyboard', async () => {
     const { root, settle } = await openStep3();
     chooseFile(byLabel(root, 'Store photo'), image('shelf.jpg'));
     await settle();
@@ -97,36 +121,38 @@ describe('Step 3 photo', () => {
     await settle();
 
     expect(framing(root)).toBe('Zoom 2x, moved 20% right and 10% up');
-
-    buttonNamed(root, 'Reset framing')?.click();
-    await settle();
-    expect(framing(root)).toBe('Zoom 1x, centred');
+    expect(textOf(root.querySelector('[data-testid="zoom-value"]'))).toBe('2×');
   });
 
-  it('locks the framing with "Done with photo" until "Edit photo"', async () => {
+  it('locks the framing and adjustments with "Done with photo" until "Edit photo"', async () => {
     const { root, settle } = await openStep3();
     chooseFile(byLabel(root, 'Store photo'), image('shelf.jpg'));
     await settle();
 
     buttonNamed(root, 'Done with photo')?.click();
     await settle();
+    expect(textOf(root.querySelector('[data-testid="photo-status"]'))).toBe('Photo ready ✓');
     expect(byLabel<HTMLInputElement>(root, 'Zoom')?.disabled).toBe(true);
+    expect(buttonNamed(root, 'Reset photo')?.disabled).toBe(true);
+    expect(buttonNamed(root, 'Improve the photo')?.disabled).toBe(true);
     press(root.querySelector('[data-testid="photo-area"]'), 'ArrowRight');
     await settle();
     expect(framing(root)).toBe('Zoom 1x, centred');
 
     buttonNamed(root, 'Edit photo')?.click();
     await settle();
+    expect(textOf(root.querySelector('[data-testid="photo-status"]'))).toBe('Adjust your photo');
     expect(byLabel<HTMLInputElement>(root, 'Zoom')?.disabled).toBe(false);
   });
 
-  it('adjusts brightness, contrast and colour, improves automatically, and resets', async () => {
+  it('adjusts brightness, contrast and colour, and improves automatically, in the "Improve the photo" pop-up', async () => {
     const { root, settle } = await openStep3();
     chooseFile(byLabel(root, 'Store photo'), image('shelf.jpg'));
     await settle();
 
-    const toggle = buttonNamed(root, 'Adjust photo');
+    const toggle = buttonNamed(root, 'Improve the photo');
     expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    expect(byLabel(root, 'Brightness')).toBeNull();
     toggle?.click();
     await settle();
     expect(toggle?.getAttribute('aria-expanded')).toBe('true');
@@ -142,8 +168,31 @@ describe('Step 3 photo', () => {
     expect(byLabel<HTMLInputElement>(root, 'Contrast')?.value).toBe('100');
     expect(byLabel<HTMLInputElement>(root, 'Colour')?.value).toBe('100');
 
-    buttonNamed(root, 'Reset adjustments')?.click();
+    press(toggle, 'Escape');
     await settle();
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('resets the framing and the adjustments together with "Reset photo"', async () => {
+    const { root, settle } = await openStep3();
+    chooseFile(byLabel(root, 'Store photo'), image('shelf.jpg'));
+    await settle();
+    const zoom = byLabel<HTMLInputElement>(root, 'Zoom');
+    if (zoom) zoom.value = '2';
+    zoom?.dispatchEvent(new Event('input', { bubbles: true }));
+    press(root.querySelector('[data-testid="photo-area"]'), 'ArrowRight');
+    buttonNamed(root, 'Improve the photo')?.click();
+    await settle();
+    const brightness = byLabel<HTMLInputElement>(root, 'Brightness');
+    if (brightness) brightness.value = '120';
+    brightness?.dispatchEvent(new Event('input', { bubbles: true }));
+    buttonNamed(root, 'Auto improve')?.click();
+    await settle();
+
+    buttonNamed(root, 'Reset photo')?.click();
+    await settle();
+
+    expect(framing(root)).toBe('Zoom 1x, centred');
     expect(byLabel<HTMLInputElement>(root, 'Brightness')?.value).toBe('100');
     expect(buttonNamed(root, 'Auto improve')?.getAttribute('aria-pressed')).toBe('false');
   });

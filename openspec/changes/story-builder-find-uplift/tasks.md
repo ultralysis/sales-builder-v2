@@ -31,3 +31,9 @@
 
 - [ ] 6.1 Open project 2132 from the local portal on a tablet-sized viewport, choose a store, explore brands, inspect and use a week; verify the screen against the prototype, fix visual issues, and check colour contrast of the chart and controls.
 - [x] 6.2 Run `pnpm test`, `pnpm build`, the `tabappv2` PHPUnit suite, and `openspec validate story-builder-find-uplift --strict`; verify all pass with no warnings.
+
+## 7. Prototype look (screenshots of 2026-12-14)
+
+- [x] 7.1 Change the item picker to the prototype's (checklist with "All <level>" for every level but the last, the "1 item / Multiple items" switch on the last), test-first; verify page DOM tests for each spec scenario of "narrows the chart".
+- [x] 7.2 Restyle Step 2 as the prototype: toolbar with store and "52 weeks" pills and the measure switch on the right, the filter pane with scope buttons in rows of three and the selection summary, the chart with a point per week, axis labels, the zoom row, the yellow insight, the "Earlier weeks / Latest" guide, the green week detail, and the footer with "Change store" and its hint; verify the page tests and the axe check.
+

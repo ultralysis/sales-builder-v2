@@ -1,5 +1,5 @@
 import type PptxGenJS from 'pptxgenjs';
-import { Box, COLORS, SlideSpec, StickerKind } from './slide';
+import { Box, COLORS, PHOTO_PLACEHOLDER, SlideSpec, StickerKind } from './slide';
 
 /** Slide pixels per inch: the 1600 px slide is 13.333 in wide (PowerPoint's 16:9 "wide" layout). */
 const PX_PER_INCH = 120;
@@ -62,7 +62,8 @@ export interface LineChartBox {
 
 /** The part of a presentation the deck needs; pptxgenjs in the app, a recorder in tests. */
 export interface DeckWriter {
-  addSlide(): {
+  /** Adds a slide with the given background colour. */
+  addSlide(background: string): {
     text(box: TextBox): void;
     image(box: ImageBox): void;
     shape(box: ShapeBox): void;
@@ -71,20 +72,46 @@ export interface DeckWriter {
 }
 
 /** Writes the slide model into a presentation, with Shelf Reset's after photo on a second slide. */
-export function buildDeck(deck: DeckWriter, slide: SlideSpec, images: PptxImages, afterTitle: string | null): void {
-  const page = deck.addSlide();
+export function buildDeck(
+  deck: DeckWriter,
+  slide: SlideSpec,
+  images: PptxImages,
+  afterTitle: string | null,
+): void {
+  const page = deck.addSlide(COLORS.paper);
   const inch = (px: number) => px / PX_PER_INCH;
   const box = (b: Box) => ({ x: inch(b.x), y: inch(b.y), w: inch(b.w), h: inch(b.h) });
 
   if (images.photo) {
     page.image({ data: images.photo, ...box(slide.photo) });
   } else {
-    page.shape({ ...box(slide.photo), fill: '#eef3ee', radius: 0.07 });
+    // The prototype's empty frame: "STORE PHOTO" at its top left.
+    const { x, y, w } = slide.photo;
+    page.shape({ ...box(slide.photo), fill: COLORS.photoFrame });
+    PHOTO_PLACEHOLDER.forEach((line, i) => {
+      const size = i === 0 ? 22 : 16;
+      page.text({
+        lines: [line],
+        x: inch(x + 22),
+        y: inch(y + (i === 0 ? 22 : 58)),
+        w: inch(w - 44),
+        h: inch(size * 1.4),
+        fontSize: pt(size),
+        lineSpacing: pt(size * 1.25),
+        bold: i === 0,
+        color: COLORS.photoFrameText,
+      });
+    });
   }
 
   if (slide.caption) {
     const c = slide.caption;
-    page.shape({ ...box(c.box), fill: c.background, transparency: Math.round((1 - c.opacity) * 100), radius: 0.08 });
+    page.shape({
+      ...box(c.box),
+      fill: c.background,
+      transparency: Math.round((1 - c.opacity) * 100),
+      radius: 0.08,
+    });
     page.text({
       lines: c.lines,
       ...box({ x: c.box.x + 14, y: c.box.y + 14, w: c.box.w - 28, h: c.box.h - 28 }),
@@ -125,7 +152,12 @@ export function buildDeck(deck: DeckWriter, slide: SlideSpec, images: PptxImages
     });
     page.text({
       lines: [card.value],
-      ...box({ x: card.box.x + 26, y: card.box.y + Math.min(92, card.box.h - 22) - valueSize, w: card.box.w - 36, h: valueSize * 1.3 }),
+      ...box({
+        x: card.box.x + 26,
+        y: card.box.y + Math.min(92, card.box.h - 22) - valueSize,
+        w: card.box.w - 36,
+        h: valueSize * 1.3,
+      }),
       fontSize: pt(valueSize),
       lineSpacing: pt(valueSize * 1.2),
       bold: true,
@@ -139,8 +171,16 @@ export function buildDeck(deck: DeckWriter, slide: SlideSpec, images: PptxImages
       ...box(slide.chart.box),
       labels: [...labels],
       series: [
-        { name: 'Before', values: values.map((v, i) => (i <= split ? v : null)), color: COLORS.grey },
-        { name: 'From the activity week', values: values.map((v, i) => (i >= split ? v : null)), color: COLORS.green },
+        {
+          name: 'Before',
+          values: values.map((v, i) => (i <= split ? v : null)),
+          color: COLORS.grey,
+        },
+        {
+          name: 'From the activity week',
+          values: values.map((v, i) => (i >= split ? v : null)),
+          color: COLORS.green,
+        },
       ],
     });
   }
@@ -151,9 +191,25 @@ export function buildDeck(deck: DeckWriter, slide: SlideSpec, images: PptxImages
   }
 
   if (afterTitle !== null && images.afterPhoto) {
-    const after = deck.addSlide();
-    after.text({ lines: [afterTitle], x: inch(70), y: inch(40), w: inch(1460), h: inch(60), fontSize: pt(38), lineSpacing: pt(44), bold: true, color: COLORS.ink });
-    after.image({ data: images.afterPhoto, x: inch(70), y: inch(130), w: inch(1190), h: inch(700) });
+    const after = deck.addSlide(COLORS.paper);
+    after.text({
+      lines: [afterTitle],
+      x: inch(70),
+      y: inch(40),
+      w: inch(1460),
+      h: inch(60),
+      fontSize: pt(38),
+      lineSpacing: pt(44),
+      bold: true,
+      color: COLORS.ink,
+    });
+    after.image({
+      data: images.afterPhoto,
+      x: inch(70),
+      y: inch(130),
+      w: inch(1190),
+      h: inch(700),
+    });
   }
 }
 
@@ -161,8 +217,9 @@ export function buildDeck(deck: DeckWriter, slide: SlideSpec, images: PptxImages
 export function pptxDeck(pres: PptxGenJS): DeckWriter {
   const hex = (color: string) => color.replace('#', '').toUpperCase();
   return {
-    addSlide() {
+    addSlide(background) {
       const slide = pres.addSlide();
+      slide.background = { color: hex(background) };
       return {
         text: (t) =>
           slide.addText(t.lines.join('\n'), {
@@ -216,7 +273,11 @@ export function pptxDeck(pres: PptxGenJS): DeckWriter {
   };
 }
 
-async function presentation(slide: SlideSpec, images: PptxImages, afterTitle: string | null): Promise<PptxGenJS> {
+async function presentation(
+  slide: SlideSpec,
+  images: PptxImages,
+  afterTitle: string | null,
+): Promise<PptxGenJS> {
   const { default: PptxGen } = await import('pptxgenjs');
   const pres = new PptxGen();
   pres.layout = 'LAYOUT_WIDE';
@@ -226,13 +287,21 @@ async function presentation(slide: SlideSpec, images: PptxImages, afterTitle: st
 }
 
 /** The .pptx as bytes (for tests and other callers). */
-export async function writePptxBytes(slide: SlideSpec, images: PptxImages, afterTitle: string | null): Promise<ArrayBuffer> {
+export async function writePptxBytes(
+  slide: SlideSpec,
+  images: PptxImages,
+  afterTitle: string | null,
+): Promise<ArrayBuffer> {
   const pres = await presentation(slide, images, afterTitle);
   return (await pres.write({ outputType: 'arraybuffer' })) as ArrayBuffer;
 }
 
 /** The .pptx as a Blob, for the download. */
-export async function writePptxBlob(slide: SlideSpec, images: PptxImages, afterTitle: string | null): Promise<Blob> {
+export async function writePptxBlob(
+  slide: SlideSpec,
+  images: PptxImages,
+  afterTitle: string | null,
+): Promise<Blob> {
   const pres = await presentation(slide, images, afterTitle);
   return (await pres.write({ outputType: 'blob' })) as Blob;
 }

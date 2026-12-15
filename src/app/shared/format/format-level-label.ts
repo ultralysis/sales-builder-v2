@@ -16,3 +16,19 @@ export function formatLevelLabel(stored: string): string {
     })
     .join(' ');
 }
+
+/**
+ * A level label in running text, plural: "Brand" as "brands", "Master SKU" as "master SKUs",
+ * "Brand Range" as "brand ranges". Acronyms such as SKU keep their capitals.
+ */
+export function levelPlural(label: string): string {
+  const words = label
+    .trim()
+    .split(/\s+/)
+    .filter((w) => w !== '');
+  const shown = words.map((w) =>
+    KEPT_UPPER_CASE.has(w.toUpperCase()) ? w.toUpperCase() : w.toLowerCase(),
+  );
+  const last = shown.pop() ?? '';
+  return [...shown, /s$/i.test(last) ? last : `${last}s`].join(' ');
+}

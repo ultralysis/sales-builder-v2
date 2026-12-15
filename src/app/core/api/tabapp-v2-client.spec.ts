@@ -58,13 +58,17 @@ describe('TabappV2Client', () => {
     const stores = firstValueFrom(client.stores(PROJECT, { territory: 'RDM23010' }));
     const storesReq = http.expectOne(() => true);
     expect(storesReq.request.params.has('VeryFirstRequest')).toBe(false);
-    storesReq.flush(JSON.stringify({ ok: true, data: { stores: [], customers: [], truncated: false } }));
+    storesReq.flush(
+      JSON.stringify({ ok: true, data: { stores: [], customers: [], truncated: false } }),
+    );
     await stores;
   });
 
   it('sends store inputs in alphabetical order after the fixed parameters and skips empty ones', async () => {
     const { client, http } = setUp();
-    const result = firstValueFrom(client.stores(PROJECT, { territory: 'RDM23010', q: 'leeds', customer: 3 }));
+    const result = firstValueFrom(
+      client.stores(PROJECT, { territory: 'RDM23010', q: 'leeds', customer: 3 }),
+    );
     const req = http.expectOne(() => true);
     expect(req.request.urlWithParams).toMatch(
       /destination=tabappv2%5CStores&projectType=sales-builder&v=v4&projectID=[^&]+&customer=3&q=leeds&territory=RDM23010$/,
@@ -72,7 +76,9 @@ describe('TabappV2Client', () => {
     req.flush(JSON.stringify({ ok: true, data: { stores: [], customers: [], truncated: false } }));
     await result;
 
-    const second = firstValueFrom(client.stores(PROJECT, { territory: undefined, q: undefined, customer: undefined }));
+    const second = firstValueFrom(
+      client.stores(PROJECT, { territory: undefined, q: undefined, customer: undefined }),
+    );
     const req2 = http.expectOne(() => true);
     expect(req2.request.urlWithParams).toMatch(/projectID=[^&]+$/);
     req2.flush(JSON.stringify({ ok: true, data: { stores: [], customers: [], truncated: false } }));
@@ -82,35 +88,58 @@ describe('TabappV2Client', () => {
   it('maps a validation envelope to a validation failure naming the parameter', async () => {
     const { client, http } = setUp();
     const result = firstValueFrom(client.stores(PROJECT, { territory: 'XYZ' }));
-    http.expectOne(() => true).flush(
-      JSON.stringify({ ok: false, error: { code: 'VALIDATION', message: 'Unknown territory', param: 'territory' } }),
-      { status: 400, statusText: 'Bad Request' },
-    );
+    http
+      .expectOne(() => true)
+      .flush(
+        JSON.stringify({
+          ok: false,
+          error: { code: 'VALIDATION', message: 'Unknown territory', param: 'territory' },
+        }),
+        { status: 400, statusText: 'Bad Request' },
+      );
 
     const failure = await failureOf(result);
-    expect(failure.error).toEqual({ kind: 'validation', message: 'Unknown territory', param: 'territory' });
+    expect(failure.error).toEqual({
+      kind: 'validation',
+      message: 'Unknown territory',
+      param: 'territory',
+    });
   });
 
   it('reads the error from the body even when a cache replay answers with status 200', async () => {
     const { client, http } = setUp();
     const result = firstValueFrom(client.projectConfig(PROJECT));
-    http.expectOne(() => true).flush(
-      JSON.stringify({ ok: false, error: { code: 'PROJECT_NOT_FOUND', message: 'No such project' } }),
-    );
+    http
+      .expectOne(() => true)
+      .flush(
+        JSON.stringify({
+          ok: false,
+          error: { code: 'PROJECT_NOT_FOUND', message: 'No such project' },
+        }),
+      );
 
-    expect((await failureOf(result)).error).toEqual({ kind: 'projectNotFound', message: 'No such project' });
+    expect((await failureOf(result)).error).toEqual({
+      kind: 'projectNotFound',
+      message: 'No such project',
+    });
   });
 
   it('maps a configuration error with the missing setting', async () => {
     const { client, http } = setUp();
     const result = firstValueFrom(client.projectConfig(PROJECT));
-    http.expectOne(() => true).flush(
-      JSON.stringify({
-        ok: false,
-        error: { code: 'CONFIG_INVALID', message: 'No chart levels', setting: 'level_to_chart_settings' },
-      }),
-      { status: 500, statusText: 'Server Error' },
-    );
+    http
+      .expectOne(() => true)
+      .flush(
+        JSON.stringify({
+          ok: false,
+          error: {
+            code: 'CONFIG_INVALID',
+            message: 'No chart levels',
+            setting: 'level_to_chart_settings',
+          },
+        }),
+        { status: 500, statusText: 'Server Error' },
+      );
 
     expect((await failureOf(result)).error).toEqual({
       kind: 'configInvalid',
@@ -122,23 +151,50 @@ describe('TabappV2Client', () => {
   it('maps a server envelope and a non-JSON error body to a server failure', async () => {
     const { client, http } = setUp();
     const first = firstValueFrom(client.projectConfig(PROJECT));
-    http.expectOne(() => true).flush(
-      JSON.stringify({ ok: false, error: { code: 'SERVER', message: 'Database unavailable' } }),
-      { status: 500, statusText: 'Server Error' },
-    );
-    expect((await failureOf(first)).error).toEqual({ kind: 'server', message: 'Database unavailable' });
+    http
+      .expectOne(() => true)
+      .flush(
+        JSON.stringify({ ok: false, error: { code: 'SERVER', message: 'Database unavailable' } }),
+        { status: 500, statusText: 'Server Error' },
+      );
+    expect((await failureOf(first)).error).toEqual({
+      kind: 'server',
+      message: 'Database unavailable',
+    });
 
     const second = firstValueFrom(client.projectConfig(PROJECT));
     http.expectOne(() => true).flush('Fatal error', { status: 500, statusText: 'Server Error' });
     expect((await failureOf(second)).error.kind).toBe('server');
   });
 
-  it('treats a successful response that is not JSON as a lost session', async () => {
+  it('treats a successful response that is a whole HTML page (a sign-in page) as a lost session', async () => {
     const { client, http } = setUp();
-    const result = firstValueFrom(client.projectConfig(PROJECT));
+    const doctype = firstValueFrom(client.projectConfig(PROJECT));
     http.expectOne(() => true).flush('<!DOCTYPE html><html><body>Sign in</body></html>');
+    expect((await failureOf(doctype)).error).toEqual({ kind: 'unauthenticated' });
 
-    expect((await failureOf(result)).error).toEqual({ kind: 'unauthenticated' });
+    const bare = firstValueFrom(client.projectConfig(PROJECT));
+    http
+      .expectOne(() => true)
+      .flush('\n  <HTML lang="en"><head><title>Login</title></head></HTML>');
+    expect((await failureOf(bare)).error).toEqual({ kind: 'unauthenticated' });
+  });
+
+  it('treats other successful text that is not JSON as a server failure', async () => {
+    const { client, http } = setUp();
+    const missingClass = firstValueFrom(client.projectConfig(PROJECT));
+    http.expectOne(() => true).flush('Class not found');
+    expect((await failureOf(missingClass)).error).toEqual({ kind: 'server' });
+
+    const phpError = firstValueFrom(client.projectConfig(PROJECT));
+    http
+      .expectOne(() => true)
+      .flush('<br />\n<b>Fatal error</b>:  Uncaught Error in /comphp/index.php on line 9<br />');
+    expect((await failureOf(phpError)).error).toEqual({ kind: 'server' });
+
+    const empty = firstValueFrom(client.projectConfig(PROJECT));
+    http.expectOne(() => true).flush('');
+    expect((await failureOf(empty)).error).toEqual({ kind: 'server' });
   });
 
   it("maps comphp's injection filter page to a validation failure for the named parameter", async () => {
@@ -156,7 +212,9 @@ describe('TabappV2Client', () => {
   it("maps comphp's own JSON error and maintenance answers to server failures", async () => {
     const { client, http } = setUp();
     const crashed = firstValueFrom(client.projectConfig(PROJECT));
-    http.expectOne(() => true).flush(JSON.stringify({ customErrors: { displayMessage: 'Something went wrong' } }));
+    http
+      .expectOne(() => true)
+      .flush(JSON.stringify({ customErrors: { displayMessage: 'Something went wrong' } }));
     expect((await failureOf(crashed)).error.kind).toBe('server');
 
     const maintenance = firstValueFrom(client.projectConfig(PROJECT));
@@ -181,7 +239,8 @@ describe('TabappV2Client with a redirecting backend', () => {
     class RedirectingBackend implements HttpBackend {
       handle(): Observable<never> {
         return throwError(
-          () => new HttpErrorResponse({ status: 0, statusText: '', responseType: 'opaqueredirect' }),
+          () =>
+            new HttpErrorResponse({ status: 0, statusText: '', responseType: 'opaqueredirect' }),
         );
       }
     }
@@ -195,7 +254,7 @@ describe('TabappV2Client with a redirecting backend', () => {
     });
   });
 
-  it('requests a store\'s weeks for the whole store, with the inputs in a fixed order', async () => {
+  it("requests a store's weeks for the whole store, with the inputs in a fixed order", async () => {
     const { client, http } = setUp();
     const result = firstValueFrom(client.storeWeeks(PROJECT, { customer: 2, store: '4740' }));
 
@@ -213,7 +272,12 @@ describe('TabappV2Client with a redirecting backend', () => {
   it('sends the chosen items of a level as a repeated list, in the order chosen', async () => {
     const { client, http } = setUp();
     const result = firstValueFrom(
-      client.storeWeeks(PROJECT, { customer: 2, store: '4740', level: 'BRAND', items: ['NUTELLA', 'FERRERO ROCHER'] }),
+      client.storeWeeks(PROJECT, {
+        customer: 2,
+        store: '4740',
+        level: 'BRAND',
+        items: ['NUTELLA', 'FERRERO ROCHER'],
+      }),
     );
 
     const req = http.expectOne(() => true);
@@ -234,7 +298,9 @@ describe('TabappV2Client with a redirecting backend', () => {
 
   it('requests the items of a level for a store', async () => {
     const { client, http } = setUp();
-    const result = firstValueFrom(client.levelItems(PROJECT, { customer: 2, store: '4740', level: 'BRAND' }));
+    const result = firstValueFrom(
+      client.levelItems(PROJECT, { customer: 2, store: '4740', level: 'BRAND' }),
+    );
 
     const req = http.expectOne(() => true);
     expect(req.request.urlWithParams).toContain('destination=tabappv2%5CLevelItems');
@@ -247,8 +313,12 @@ describe('TabappV2Client with a redirecting backend', () => {
 
   it('saves a story by POST with a JSON body, the story ID and revision in the URL', async () => {
     const { client, http } = setUp();
-    const story = { customer: 2, store: '4740', headline: 'Up 54%' } as unknown as Parameters<TabappV2Client['saveStory']>[1];
-    const result = firstValueFrom(client.saveStory(PROJECT, story, '3f1c2a4e-8b7d-4c21-9e5f-0a1b2c3d4e5f', 2));
+    const story = { customer: 2, store: '4740', headline: 'Up 54%' } as unknown as Parameters<
+      TabappV2Client['saveStory']
+    >[1];
+    const result = firstValueFrom(
+      client.saveStory(PROJECT, story, '3f1c2a4e-8b7d-4c21-9e5f-0a1b2c3d4e5f', 2),
+    );
 
     const req = http.expectOne(() => true);
     expect(req.request.method).toBe('POST');
@@ -258,7 +328,12 @@ describe('TabappV2Client with a redirecting backend', () => {
     );
     expect(req.request.headers.get('Content-Type')).toBe('application/json');
     expect(req.request.body).toBe(JSON.stringify(story));
-    req.flush(JSON.stringify({ ok: true, data: { storyId: '3f1c2a4e-8b7d-4c21-9e5f-0a1b2c3d4e5f', revision: 2 } }));
+    req.flush(
+      JSON.stringify({
+        ok: true,
+        data: { storyId: '3f1c2a4e-8b7d-4c21-9e5f-0a1b2c3d4e5f', revision: 2 },
+      }),
+    );
 
     expect(await result).toEqual({ storyId: '3f1c2a4e-8b7d-4c21-9e5f-0a1b2c3d4e5f', revision: 2 });
   });

@@ -8,10 +8,22 @@ function stickerRows(root: HTMLElement): string[] {
 describe('Step 3 stickers', () => {
   afterEach(resetLocation);
 
+  it('offers the stickers as picture buttons with the help to drag them', async () => {
+    const { root } = await openStep3();
+
+    const smiley = buttonNamed(root, 'Add Smiley');
+    expect(smiley?.querySelector('img')?.getAttribute('alt')).toBe('');
+    expect(smiley?.querySelector('img')?.getAttribute('src')).toMatch(/^data:image\/svg\+xml/);
+    expect(buttonNamed(root, 'Add Christmas tree')?.querySelector('img')).not.toBeNull();
+    expect(textOf(root.querySelector('[data-testid="sticker-help"]'))).toBe(
+      'Add one, then drag it anywhere on the slide.',
+    );
+  });
+
   it('adds a smiley and a Christmas tree to the slide and lists them', async () => {
     const { root, settle } = await openStep3();
 
-    buttonNamed(root, 'Add smiley')?.click();
+    buttonNamed(root, 'Add Smiley')?.click();
     buttonNamed(root, 'Add Christmas tree')?.click();
     await settle();
 
@@ -21,7 +33,7 @@ describe('Step 3 stickers', () => {
 
   it('moves a sticker with the arrow keys and resizes it', async () => {
     const { root, settle } = await openStep3();
-    buttonNamed(root, 'Add smiley')?.click();
+    buttonNamed(root, 'Add Smiley')?.click();
     await settle();
     const position = () => textOf(root.querySelector('[data-testid="sticker-position"]'));
     const before = position();
@@ -43,7 +55,7 @@ describe('Step 3 stickers', () => {
 
   it('removes a sticker', async () => {
     const { root, settle } = await openStep3();
-    buttonNamed(root, 'Add smiley')?.click();
+    buttonNamed(root, 'Add Smiley')?.click();
     await settle();
 
     buttonNamed(root, 'Remove Smiley 1')?.click();
@@ -56,13 +68,15 @@ describe('Step 3 stickers', () => {
   it('allows at most 6 stickers', async () => {
     const { root, settle } = await openStep3();
     for (let i = 0; i < 6; i++) {
-      buttonNamed(root, 'Add smiley')?.click();
+      buttonNamed(root, 'Add Smiley')?.click();
       await settle();
     }
 
     expect(stickerRows(root)).toHaveLength(6);
-    expect(buttonNamed(root, 'Add smiley')?.disabled).toBe(true);
+    expect(buttonNamed(root, 'Add Smiley')?.disabled).toBe(true);
     expect(buttonNamed(root, 'Add Christmas tree')?.disabled).toBe(true);
-    expect(textOf(root.querySelector('[data-testid="sticker-limit"]'))).toBe('A slide can have up to 6 stickers.');
+    expect(textOf(root.querySelector('[data-testid="sticker-limit"]'))).toBe(
+      'A slide can have up to 6 stickers.',
+    );
   });
 });

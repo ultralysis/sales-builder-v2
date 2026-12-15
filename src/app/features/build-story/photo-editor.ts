@@ -1,15 +1,35 @@
-import { Component, computed, effect, ElementRef, inject, input, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { BuildStoryState } from './build-story-state';
-import { Adjustments, CENTRED, checkPhotoFile, MAX_ZOOM, MIN_ZOOM, NEUTRAL, PhotoLoader } from './photo';
+import { CaptionEditor } from './caption-editor';
+import {
+  Adjustments,
+  CENTRED,
+  checkPhotoFile,
+  MAX_ZOOM,
+  MIN_ZOOM,
+  NEUTRAL,
+  PhotoLoader,
+} from './photo';
 
 const PAN_STEP = 0.1;
 
 /**
- * The store photo: choosing it on the tablet, zoom, moving it in its frame by dragging or with the
- * arrow keys, reset, and "Done with photo". The photo never leaves the tablet.
+ * The store photo: choosing it on the tablet, then the "Adjust your photo" panel with zoom, moving
+ * the photo in its frame by dragging or with the arrow keys, "Improve the photo", reset, "Done with
+ * photo", and the photo caption. The photo never leaves the tablet.
  */
 @Component({
   selector: 'sb-photo-editor',
+  imports: [CaptionEditor],
   templateUrl: './photo-editor.html',
   styleUrl: './photo-editor.scss',
 })
@@ -21,15 +41,23 @@ export class PhotoEditor {
   readonly afterPhoto = input(false);
   /** The framed photo, as the slide shows it. */
   readonly framed = input<HTMLCanvasElement | null>(null);
+  /** The preset's caption example. */
+  readonly captionExample = input.required<string>();
 
   protected readonly state = inject(BuildStoryState);
   private readonly loader = inject(PhotoLoader);
   private readonly area = viewChild<ElementRef<HTMLCanvasElement>>('area');
+  private readonly tuneToggle = viewChild<ElementRef<HTMLButtonElement>>('tuneToggle');
   private readonly drag = signal<{ id: number; x: number; y: number } | null>(null);
 
   protected readonly tuneOpen = signal(false);
   /** The adjustment sliders: range in percent. */
-  protected readonly sliders: { key: 'brightness' | 'contrast' | 'colour'; label: string; min: number; max: number }[] = [
+  protected readonly sliders: {
+    key: 'brightness' | 'contrast' | 'colour';
+    label: string;
+    min: number;
+    max: number;
+  }[] = [
     { key: 'brightness', label: 'Brightness', min: 50, max: 150 },
     { key: 'contrast', label: 'Contrast', min: 50, max: 150 },
     { key: 'colour', label: 'Colour', min: 0, max: 200 },
@@ -37,6 +65,8 @@ export class PhotoEditor {
 
   protected readonly minZoom = MIN_ZOOM;
   protected readonly maxZoom = MAX_ZOOM;
+
+  protected readonly zoomText = computed(() => `${Number(this.state.framing().zoom.toFixed(1))}×`);
 
   protected readonly framingText = computed(() => {
     const { zoom, panX, panY } = this.state.framing();
@@ -103,7 +133,10 @@ export class PhotoEditor {
 
   protected onZoom(event: Event): void {
     const zoom = Number((event.target as HTMLInputElement).value);
-    this.state.framing.update((f) => ({ ...f, zoom: Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom)) }));
+    this.state.framing.update((f) => ({
+      ...f,
+      zoom: Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom)),
+    }));
   }
 
   protected onKeydown(event: KeyboardEvent): void {
@@ -131,7 +164,10 @@ export class PhotoEditor {
     const box = this.area()?.nativeElement.getBoundingClientRect();
     if (!drag || drag.id !== event.pointerId || !box || box.width === 0) return;
     // Dragging the photo right shows more of its left side.
-    this.pan(-((event.clientX - drag.x) / box.width) * 2, -((event.clientY - drag.y) / box.height) * 2);
+    this.pan(
+      -((event.clientX - drag.x) / box.width) * 2,
+      -((event.clientY - drag.y) / box.height) * 2,
+    );
     this.drag.set({ id: drag.id, x: event.clientX, y: event.clientY });
   }
 
@@ -148,20 +184,29 @@ export class PhotoEditor {
     this.state.adjustments.update((a) => ({ ...a, auto: !a.auto }));
   }
 
-  protected resetAdjustments(): void {
+  /** Puts the photo back as it was chosen: centred at 1x, with no adjustments. */
+  protected resetPhoto(): void {
+    this.state.framing.set(CENTRED);
     this.state.adjustments.set(NEUTRAL);
   }
 
-  protected resetFraming(): void {
-    this.state.framing.set(CENTRED);
+  protected toggleLock(): void {
+    this.closeTune(false);
+    this.state.photoLocked.update((locked) => !locked);
   }
 
-  protected toggleLock(): void {
-    this.state.photoLocked.update((locked) => !locked);
+  protected closeTune(focusToggle: boolean): void {
+    if (!this.tuneOpen()) return;
+    this.tuneOpen.set(false);
+    if (focusToggle) this.tuneToggle()?.nativeElement.focus();
   }
 
   private pan(dx: number, dy: number): void {
     const round = (v: number) => Math.round(Math.min(1, Math.max(-1, v)) * 100) / 100;
-    this.state.framing.update((f) => ({ ...f, panX: round(f.panX + dx), panY: round(f.panY + dy) }));
+    this.state.framing.update((f) => ({
+      ...f,
+      panX: round(f.panX + dx),
+      panY: round(f.panY + dy),
+    }));
   }
 }

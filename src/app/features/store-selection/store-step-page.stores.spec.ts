@@ -7,16 +7,15 @@ import {
   byLabel,
   choose,
   openApp,
+  openStep1WithTerritory,
   resetLocation,
   textOf,
   typeInto,
 } from '../../../testing/open-app';
 
-/** Opens Step 1 with territory RDM23010 already remembered, so its stores are listed. */
+/** Opens Step 1 with territory RDM23010 entered, so its stores are listed. */
 async function openWithStores() {
-  const storage = new MemoryStorage();
-  storage.setItem('sales-builder-v2.territory.P497', 'RDM23010');
-  return openApp('/store', { storage });
+  return openStep1WithTerritory('RDM23010');
 }
 
 function cards(root: HTMLElement) {
@@ -25,7 +24,9 @@ function cards(root: HTMLElement) {
 
 function card(root: HTMLElement, name: string, customer?: string) {
   const found = cards(root).find(
-    (c) => textOf(c.querySelector('[data-testid="store-name"]')) === name && (!customer || textOf(c).includes(customer)),
+    (c) =>
+      textOf(c.querySelector('[data-testid="store-name"]')) === name &&
+      (!customer || textOf(c).includes(customer)),
   );
   if (!found) throw new Error(`No store card "${name}"`);
   return found;
@@ -46,14 +47,20 @@ function names(root: HTMLElement) {
 describe('Step 1 stores', () => {
   afterEach(resetLocation);
 
-  it('shows each customer badge in its configured colour, or the neutral colour', async () => {
+  it('shows each customer logo as its name in its configured colour, or the neutral colour', async () => {
     const { root } = await openWithStores();
 
-    const tesco = card(root, 'Carmarthen Extra').querySelector<HTMLElement>('[data-testid="customer-badge"]');
-    const sainsburys = card(root, 'Swansea City').querySelector<HTMLElement>('[data-testid="customer-badge"]');
-    expect(tesco?.style.backgroundColor).toBe('rgb(0, 83, 159)');
-    expect(tesco?.style.color).toBe('rgb(255, 255, 255)');
-    expect(sainsburys?.style.backgroundColor).toBe('rgb(102, 102, 102)');
+    const tesco = card(root, 'Carmarthen Extra').querySelector<HTMLElement>(
+      '[data-testid="customer-badge"]',
+    );
+    const sainsburys = card(root, 'Swansea City').querySelector<HTMLElement>(
+      '[data-testid="customer-badge"]',
+    );
+    expect(textOf(tesco)).toBe('TESCO');
+    expect(tesco?.style.color).toBe('rgb(0, 83, 159)');
+    expect(tesco?.style.borderBottomColor).toBe('rgb(0, 83, 159)');
+    expect(textOf(sainsburys)).toBe("Sainsbury's");
+    expect(sainsburys?.style.color).toBe('rgb(102, 102, 102)');
   });
 
   it('selects a store, names it in the summary bar and enables Continue', async () => {
@@ -91,7 +98,9 @@ describe('Step 1 stores', () => {
     typeInto(byLabel(root, 'Territory code'), 'SW23020');
     await settle();
 
-    expect(textOf(root.querySelector('[data-testid="selected-store"]'))).toContain('Choose a store to continue');
+    expect(textOf(root.querySelector('[data-testid="selected-store"]'))).toContain(
+      'Choose a store to continue',
+    );
     expect(buttonNamed(root, 'Continue with this store')?.disabled).toBe(true);
   });
 
@@ -105,7 +114,11 @@ describe('Step 1 stores', () => {
     typeInto(byLabel(root, 'Search stores'), '');
     choose(byLabel(root, 'Customer'), 'Tesco');
     await settle();
-    expect(names(root)).toEqual(['Birmingham New Street', 'Carmarthen Extra', 'Llanelli Parc Trostre']);
+    expect(names(root)).toEqual([
+      'Birmingham New Street',
+      'Carmarthen Extra',
+      'Llanelli Parc Trostre',
+    ]);
 
     typeInto(byLabel(root, 'Search stores'), 'extra');
     await settle();
@@ -115,7 +128,9 @@ describe('Step 1 stores', () => {
   it('lists only customers present in the store list, after All customers', async () => {
     const { root } = await openWithStores();
 
-    const options = [...(byLabel<HTMLSelectElement>(root, 'Customer')?.options ?? [])].map((o) => o.text.trim());
+    const options = [...(byLabel<HTMLSelectElement>(root, 'Customer')?.options ?? [])].map((o) =>
+      o.text.trim(),
+    );
     expect(options).toEqual(['All customers', 'Asda', "Sainsbury's", 'Tesco']);
   });
 
@@ -127,7 +142,9 @@ describe('Step 1 stores', () => {
 
     expect(names(root)).toEqual([]);
     expect(textOf(root.querySelector('[data-testid="store-area"]'))).toContain('No stores match');
-    expect(textOf(root.querySelector('[data-testid="store-area"]'))).toContain('clearing the search');
+    expect(textOf(root.querySelector('[data-testid="store-area"]'))).toContain(
+      'clearing the search',
+    );
   });
 
   it('keeps a selected store that the search no longer shows', async () => {
@@ -139,7 +156,9 @@ describe('Step 1 stores', () => {
     await settle();
 
     expect(names(root)).not.toContain('Swansea City');
-    expect(textOf(root.querySelector('[data-testid="selected-store"]'))).toContain("Sainsbury's - Swansea City");
+    expect(textOf(root.querySelector('[data-testid="selected-store"]'))).toContain(
+      "Sainsbury's - Swansea City",
+    );
     expect(buttonNamed(root, 'Continue with this store')?.disabled).toBe(false);
   });
 

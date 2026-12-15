@@ -1,6 +1,6 @@
 <header class="page-intro">
   <div>
-    <p class="page-intro__eyebrow">Step 1 - Choose store</p>
+    <p class="page-intro__eyebrow">Step 1 · Choose store</p>
     <h1>Choose your store</h1>
     <p class="page-intro__lead">
       @if (hasTerritory()) {
@@ -16,10 +16,20 @@
 </header>
 
 <section class="sb-panel" aria-labelledby="find-store-title">
-  <div class="sb-panel__head">
-    <h2 id="find-store-title">Find your store</h2>
-    <p>Search by store name, store number or customer.</p>
-  </div>
+  @if (hasTerritory()) {
+    <div class="sb-panel__head panel-head">
+      <div>
+        <h2 id="find-store-title">1. Territory code</h2>
+        <p>Type to find your territory, or reuse a recent code from this tablet.</p>
+      </div>
+      <span class="panel-head__tag">Required</span>
+    </div>
+  } @else {
+    <div class="sb-panel__head">
+      <h2 id="find-store-title">Find your store</h2>
+      <p>Search by store, town or customer. Customer filtering is optional.</p>
+    </div>
+  }
   <div class="sb-panel__body">
     @if (territoriesFailed()) {
       <div class="area-error" role="alert">
@@ -34,35 +44,43 @@
         [remember]="state.remember()"
         (rememberChange)="onRememberChange($event)"
         [unknown]="storeArea() === 'unknownTerritory'"
+        [recent]="recentChip()"
+        (useRecent)="useRecentCode()"
       />
+      <div class="section-divider"></div>
+      <h3 class="section-title">2. Find a store in this territory</h3>
+      <p class="section-help">Search by store, town or customer. Customer filtering is optional.</p>
     }
 
     @if (showStoreTools()) {
       <div class="store-tools">
         <div>
-          <label class="sb-field-label" for="store-search">Search stores</label>
+          <label class="sr-only" for="store-search">Search stores</label>
           <input
             id="store-search"
             class="sb-input"
             type="search"
             autocomplete="off"
-            placeholder="Store name, number or customer"
+            placeholder="Search by store, town or customer"
             [attr.aria-describedby]="isSearchMode() ? 'store-search-help' : null"
             [value]="state.searchText()"
             (input)="onSearchInput($event)"
           />
           @if (isSearchMode()) {
             <p id="store-search-help" class="sb-helper">
-              Type at least {{ minSearchLength() }} characters of the store name, number or customer.
+              Type at least {{ minSearchLength() }} characters of the store name, number or
+              customer.
             </p>
           }
         </div>
         <div>
-          <label class="sb-field-label" for="customer-filter">Customer</label>
+          <label class="sr-only" for="customer-filter">Customer</label>
           <select id="customer-filter" class="sb-input" (change)="onCustomerChange($event)">
             <option value="" [selected]="state.customer() === null">All customers</option>
             @for (customer of customers(); track customer.gid) {
-              <option [value]="customer.gid" [selected]="state.customer() === customer.gid">{{ customer.name }}</option>
+              <option [value]="customer.gid" [selected]="state.customer() === customer.gid">
+                {{ customer.name }}
+              </option>
             }
           </select>
         </div>
@@ -85,10 +103,14 @@
           <p class="store-area__message" role="status">Loading territories...</p>
         }
         @case ('enterTerritory') {
-          <p class="store-area__message" role="status">Enter a territory code above to see its stores.</p>
+          <p class="store-area__message" role="status">
+            Enter a territory code above to see its stores.
+          </p>
         }
         @case ('chooseTerritory') {
-          <p class="store-area__message" role="status">Choose your territory from the list to see its stores.</p>
+          <p class="store-area__message" role="status">
+            Choose your territory from the list to see its stores.
+          </p>
         }
         @case ('unknownTerritory') {
           <p class="store-area__message" role="status">
@@ -101,7 +123,9 @@
           </p>
         }
         @case ('loading') {
-          <p class="store-area__message" role="status">{{ isSearchMode() ? 'Searching...' : 'Loading stores...' }}</p>
+          <p class="store-area__message" role="status">
+            {{ isSearchMode() ? 'Searching...' : 'Loading stores...' }}
+          </p>
         }
         @case ('noMatches') {
           <p class="store-area__message" role="status">
@@ -111,14 +135,14 @@
         @case ('list') {
           @if (truncated()) {
             <p class="store-area__note" role="status">
-              Showing the first {{ visibleStores().length }} matching stores. Type more of the name or number for a
-              more specific search.
+              Showing the first {{ visibleStores().length }} matching stores. Type more of the name
+              or number for a more specific search.
             </p>
-          } @else {
+          } @else if (pageCount() === 1) {
             <p class="sr-only" role="status">{{ visibleStores().length }} stores shown</p>
           }
-          <div class="store-grid" role="radiogroup" aria-label="Stores">
-            @for (store of visibleStores(); track storeKey(store)) {
+          <div class="store-grid" #grid role="radiogroup" aria-label="Stores">
+            @for (store of shownStores(); track storeKey(store)) {
               <sb-store-card
                 [store]="store"
                 group="store"
@@ -127,6 +151,19 @@
               />
             }
           </div>
+          @if (pageCount() > 1) {
+            <div class="store-pages">
+              <p class="store-pages__count" role="status" data-testid="shown-count">
+                {{ shownCount() }}
+              </p>
+              <sb-pager
+                label="Store pages"
+                [page]="page()"
+                [count]="pageCount()"
+                (pageChange)="goToPage($event)"
+              />
+            </div>
+          }
         }
       }
     </div>

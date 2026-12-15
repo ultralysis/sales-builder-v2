@@ -6,7 +6,7 @@ import { TabappV2Client } from '../../core/api/tabapp-v2-client';
 import { LevelItem, StoreWeeksQuery, WeekSales } from '../../core/api/tabapp-v2.types';
 import { ProjectContext } from '../../core/project/project-context';
 import { StoryFlow } from '../../flow/story-flow';
-import { formatLevelLabel } from '../../shared/format/format-level-label';
+import { formatLevelLabel, levelPlural } from '../../shared/format/format-level-label';
 import { FindUpliftState, ItemMode, Metric, ShownRange } from './find-uplift-state';
 import { formatMoney, formatPercent, formatUnits, formatWeekEnding } from './format';
 import { figures, largestRise, periods } from './uplift';
@@ -31,20 +31,38 @@ export class FindUpliftPage {
 
   protected readonly store = this.flow.store;
   private readonly projectId = computed(() => this.project.projectId() ?? '');
-  private readonly currencySign = computed(() => this.project.config()?.currencySign ?? '');
+  protected readonly currencySign = computed(() => this.project.config()?.currencySign ?? '');
 
   protected readonly levels = computed(() =>
-    (this.project.config()?.levels ?? []).map((level) => ({ key: level.key, label: formatLevelLabel(level.label) })),
+    (this.project.config()?.levels ?? []).map((level) => ({
+      key: level.key,
+      label: formatLevelLabel(level.label),
+    })),
   );
   protected readonly levelLabel = computed(
     () => this.levels().find((level) => level.key === this.state.level())?.label ?? '',
+  );
+  /** The level's label in running text, plural, for example "brands". */
+  protected readonly levelPlural = computed(() => levelPlural(this.levelLabel()));
+  /**
+   * As in the prototype, the last level (the most detailed) chooses one or several items; every
+   * other level is a checklist where no ticked item means all of its items combined.
+   */
+  protected readonly isLastLevel = computed(() => {
+    const levels = this.levels();
+    return levels.length > 0 && this.state.level() === levels[levels.length - 1].key;
+  });
+  protected readonly showsAll = computed(
+    () => this.state.level() !== null && !this.isLastLevel() && this.state.items().length === 0,
   );
 
   private readonly itemsResource = rxResource({
     params: () => {
       const store = this.store();
       const level = this.state.level();
-      return store && level ? { projectId: this.projectId(), query: { customer: store.gid, store: store.sno, level } } : undefined;
+      return store && level
+        ? { projectId: this.projectId(), query: { customer: store.gid, store: store.sno, level } }
+        : undefined;
     },
     stream: ({ params }) => this.client.levelItems(params.projectId, params.query),
   });
@@ -53,11 +71,15 @@ export class FindUpliftPage {
     this.itemsResource.hasValue() ? this.itemsResource.value().items : [],
   );
   protected readonly itemsFailed = computed(() => this.itemsResource.error() !== undefined);
-  protected readonly itemsLoading = computed(() => this.state.level() !== null && this.itemsResource.isLoading());
+  protected readonly itemsLoading = computed(
+    () => this.state.level() !== null && this.itemsResource.isLoading(),
+  );
 
   protected readonly shownItems = computed(() => {
     const wanted = this.state.itemSearch().trim().toUpperCase();
-    return wanted === '' ? this.items() : this.items().filter((item) => item.name.toUpperCase().includes(wanted));
+    return wanted === ''
+      ? this.items()
+      : this.items().filter((item) => item.name.toUpperCase().includes(wanted));
   });
 
   private readonly weeksQuery = computed<StoreWeeksQuery | undefined>(
@@ -65,9 +87,13 @@ export class FindUpliftPage {
       const store = this.store();
       if (!store) return undefined;
       const level = this.state.level();
-      if (level === null) return { customer: store.gid, store: store.sno };
       const items = this.state.items();
-      return items.length === 0 ? undefined : { customer: store.gid, store: store.sno, level, items };
+      // The whole store, or "All <level>" (all of a level's items combined are the whole store).
+      if (level === null || (items.length === 0 && !this.isLastLevel()))
+        return { customer: store.gid, store: store.sno };
+      return items.length === 0
+        ? undefined
+        : { customer: store.gid, store: store.sno, level, items };
     },
     { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
   );
@@ -87,13 +113,22 @@ export class FindUpliftPage {
     const metric = this.state.metric();
     return this.weeks().map((week) => week[metric]);
   });
-  protected readonly labels = computed(() => this.weeks().map((week) => formatWeekEnding(week.endDate)));
+  protected readonly labels = computed(() =>
+    this.weeks().map((week) => formatWeekEnding(week.endDate)),
+  );
 
   protected readonly chartArea = computed<'loading' | 'error' | 'noSales' | 'chart'>(() => {
     if (this.weeksResource.error() !== undefined || this.itemsFailed()) return 'error';
-    if (this.weeksQuery() === undefined || this.weeksResource.isLoading() || !this.weeksResource.hasValue()) return 'loading';
+    if (
+      this.weeksQuery() === undefined ||
+      this.weeksResource.isLoading() ||
+      !this.weeksResource.hasValue()
+    )
+      return 'loading';
     const weeks = this.weeks();
-    return weeks.length === 0 || weeks.every((week) => week.value === 0 && week.units === 0) ? 'noSales' : 'chart';
+    return weeks.length === 0 || weeks.every((week) => week.value === 0 && week.units === 0)
+      ? 'noSales'
+      : 'chart';
   });
 
   /** The chart window choices, in weeks each side. */
@@ -131,7 +166,9 @@ export class FindUpliftPage {
       week: `Week ending ${this.labels()[inspected]}: ${format(this.series()[inspected])}`,
       before: `${result.beforeWeeks} ${result.beforeWeeks === 1 ? 'week' : 'weeks'} before: average ${format(result.beforeAverage)}`,
       after:
-        (after === 0 ? 'Activity week' : `Activity week and ${after} ${after === 1 ? 'week' : 'weeks'} after`) +
+        (after === 0
+          ? 'Activity week'
+          : `Activity week and ${after} ${after === 1 ? 'week' : 'weeks'} after`) +
         `: average ${format(result.afterAverage)}`,
       uplift:
         result.upliftPercent === null || result.addedValue === null
@@ -143,19 +180,34 @@ export class FindUpliftPage {
   protected readonly title = computed(() => {
     if (this.state.level() === null) return 'All store sales';
     const items = this.state.items();
-    if (items.length === 0) return this.levelLabel();
-    return items.length <= 3 ? items.join(' + ') : `${items.length} items`;
+    if (items.length === 0)
+      return this.isLastLevel() ? this.levelLabel() : `All ${this.levelPlural()} · combined`;
+    return items.length <= 3 ? items.join(' + ') : `${items.length} items · combined`;
+  });
+
+  /** What the list's choice shows, as in the prototype's summary under the list. */
+  protected readonly selectionSummary = computed(() => {
+    const items = this.state.items();
+    const plural = this.levelPlural();
+    if (this.showsAll()) return `Showing all ${plural} combined. Tick one to focus the chart.`;
+    if (this.state.mode() === 'single' && this.isLastLevel())
+      return `Showing sales for ${items[0] ?? ''}.`;
+    return `Showing combined sales for ${items.length} selected ${items.length === 1 ? singular(plural) : plural}.`;
   });
 
   protected readonly subtitle = computed(() => {
     const labels = this.labels();
     const metric = this.state.metric() === 'value' ? 'Sales value' : 'Units';
-    return labels.length === 0 ? metric : `${metric}, week ending ${labels[0]} to ${labels[labels.length - 1]}`;
+    return labels.length === 0
+      ? metric
+      : `${metric}, week ending ${labels[0]} to ${labels[labels.length - 1]}`;
   });
 
   protected readonly formatValue = computed(() => {
     const sign = this.currencySign();
-    return this.state.metric() === 'value' ? (value: number) => formatMoney(value, sign) : (value: number) => formatUnits(value);
+    return this.state.metric() === 'value'
+      ? (value: number) => formatMoney(value, sign)
+      : (value: number) => formatUnits(value);
   });
 
   protected readonly rise = computed(() => largestRise(this.series()));
@@ -163,7 +215,10 @@ export class FindUpliftPage {
   protected readonly insight = computed(() => {
     const rise = this.rise();
     if (rise === null) return '';
-    const percent = rise.percent === null ? '' : ` (${formatPercent(rise.percent)} on the previous 3-week average)`;
+    const percent =
+      rise.percent === null
+        ? ''
+        : ` (${formatPercent(rise.percent)} on the previous 3-week average)`;
     return `Largest rise: ${this.formatValue()(rise.increase)} in the week ending ${this.labels()[rise.index]}${percent}`;
   });
 
@@ -177,10 +232,10 @@ export class FindUpliftPage {
       if (store) untracked(() => this.state.openFor(`${store.gid}:${store.sno}`));
     });
 
-    // A level opens on its best-selling item, as the prototype's "1 item" mode does.
+    // The last level opens on its best-selling item, as the prototype's "1 item" mode does.
     effect(() => {
       const items = this.items();
-      if (items.length > 0 && this.state.items().length === 0) {
+      if (this.isLastLevel() && items.length > 0 && this.state.items().length === 0) {
         untracked(() => this.state.items.set([items[0].name]));
       }
     });
@@ -228,8 +283,8 @@ export class FindUpliftPage {
   protected toggleItem(name: string, event: Event): void {
     const items = this.state.items();
     if (items.includes(name)) {
-      if (items.length === 1) {
-        // The last ticked item stays ticked.
+      if (items.length === 1 && this.isLastLevel()) {
+        // At the last level, the last ticked item stays ticked; elsewhere, none ticked means all.
         (event.target as HTMLInputElement).checked = true;
         return;
       }
@@ -240,12 +295,20 @@ export class FindUpliftPage {
     this.state.clearWeek();
   }
 
+  /** "All <level>": all of the level's items combined. */
+  protected chooseAll(): void {
+    this.state.items.set([]);
+    this.state.clearWeek();
+  }
+
   protected onItemSearch(event: Event): void {
     this.state.itemSearch.set((event.target as HTMLInputElement).value);
   }
 
   protected formatItemValue(item: LevelItem): string {
-    return this.state.metric() === 'value' ? formatMoney(item.value, this.currencySign()) : formatUnits(item.units);
+    return this.state.metric() === 'value'
+      ? formatMoney(item.value, this.currencySign())
+      : formatUnits(item.units);
   }
 
   protected inspect(index: number): void {
@@ -257,7 +320,8 @@ export class FindUpliftPage {
     this.state.window.set(null);
     this.state.zoom.set(range);
     const inspected = this.state.inspected();
-    if (inspected !== null && (inspected < range.start || inspected >= range.end)) this.state.inspected.set(null);
+    if (inspected !== null && (inspected < range.start || inspected >= range.end))
+      this.state.inspected.set(null);
   }
 
   protected resetZoom(): void {
@@ -296,7 +360,8 @@ export class FindUpliftPage {
       week: this.weeks()[inspected],
       series: this.weeks(),
       metric: this.state.metric(),
-      level: this.state.level(),
+      // "All <level>" is the whole store.
+      level: this.state.items().length === 0 ? null : this.state.level(),
       items: this.state.items(),
       window: this.state.window(),
       title: this.title(),
@@ -309,4 +374,9 @@ export class FindUpliftPage {
     if (this.itemsResource.error() !== undefined) this.itemsResource.reload();
     if (this.weeksResource.error() !== undefined) this.weeksResource.reload();
   }
+}
+
+/** "brands" as "brand", "master SKUs" as "master SKU". */
+function singular(plural: string): string {
+  return plural.replace(/s$/, '');
 }

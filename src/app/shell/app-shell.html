@@ -1,14 +1,22 @@
 <header class="topbar">
-  <img class="topbar__logo" ngSrc="ultralysis-logo.png" width="148" height="44" alt="Ultralysis" priority />
+  <img
+    class="topbar__logo"
+    ngSrc="ultralysis-logo.png"
+    width="148"
+    height="44"
+    alt="Ultralysis"
+    priority
+  />
   <span class="topbar__divider" aria-hidden="true"></span>
   <p class="topbar__title">
-    Sales Builder
+    <span data-testid="app-title">Build your store story</span>
     @if (projectName(); as name) {
-      <span class="topbar__project">{{ name }}</span>
+      <span class="topbar__project" data-testid="project-name">{{ name }}</span>
     }
   </p>
   @if (project.state().status === 'ready') {
     <sb-step-progress class="topbar__progress" [current]="currentStep()" />
+    <button type="button" class="topbar__restart" (click)="startAgain.run()">Start again</button>
   }
 </header>
 

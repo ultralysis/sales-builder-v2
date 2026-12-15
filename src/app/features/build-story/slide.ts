@@ -16,14 +16,26 @@ export const DEFAULT_ACTION_TITLE = 'WHAT HAPPENED IN STORE';
 export const DEFAULT_ACTION_TEXT = 'Store activity';
 export const DEFAULT_HEADLINE = 'Store success story';
 
+/** The slide's colours, as the prototype draws the slide. */
 export const COLORS = {
   ink: '#1d2734',
   muted: '#5c6670',
   green: '#2d7637',
+  /** The sales change card's stripe. */
+  brightGreen: '#4cbb5b',
   grey: '#6a6b6e',
   cardBorder: '#d8dfe7',
+  /** Cards and the chart's marker fill. */
   page: '#ffffff',
+  /** The slide's off-white page. */
+  paper: '#fbfaf6',
+  /** The empty photo frame and its "STORE PHOTO" text. */
+  photoFrame: '#e6e2d4',
+  photoFrameText: '#52704f',
 };
+
+/** Shown in the photo frame until a photo is chosen. */
+export const PHOTO_PLACEHOLDER = ['STORE PHOTO', 'Choose a photo from your tablet'] as const;
 
 export interface StickerPlacement {
   id: string;
@@ -47,6 +59,8 @@ export interface StoryInputs {
   /** 0 to 100. */
   captionOpacity: number;
   stickers: readonly StickerPlacement[];
+  /** "Show customer logo": the customer's name in the footer. */
+  showCustomer: boolean;
 }
 
 export function defaultInputs(): StoryInputs {
@@ -60,6 +74,7 @@ export function defaultInputs(): StoryInputs {
     captionColor: '#fff8dc',
     captionOpacity: 92,
     stickers: [],
+    showCustomer: true,
   };
 }
 
@@ -138,26 +153,90 @@ export interface SlideSpec {
   caption: SlideCaption | null;
   cards: SlideCard[];
   /** The weekly sales chart; the Simple layout has none, as in the prototype. */
-  chart: { box: Box; values: readonly number[]; labels: readonly string[]; split: number; firstLabel: string; lastLabel: string } | null;
+  chart: {
+    box: Box;
+    values: readonly number[];
+    labels: readonly string[];
+    split: number;
+    firstLabel: string;
+    lastLabel: string;
+  } | null;
   stickers: { id: string; kind: StickerKind; box: Box }[];
 }
 
 export function buildSlide(facts: SlideFacts, inputs: StoryInputs, measure: Measure): SlideSpec {
   const texts: SlideText[] = [];
-  const add = (id: string, value: string, x: number, y: number, width: number, maxLines: number, size: number, lineHeight: number, bold: boolean, color: string) => {
-    texts.push({ id, x, y, width, lines: fitLines(value, width, maxLines, { size, bold }, measure), size, lineHeight, bold, color });
+  const add = (
+    id: string,
+    value: string,
+    x: number,
+    y: number,
+    width: number,
+    maxLines: number,
+    size: number,
+    lineHeight: number,
+    bold: boolean,
+    color: string,
+  ) => {
+    texts.push({
+      id,
+      x,
+      y,
+      width,
+      lines: fitLines(value, width, maxLines, { size, bold }, measure),
+      size,
+      lineHeight,
+      bold,
+      color,
+    });
   };
 
-  add('store', `${facts.customer} ${facts.store} | ${facts.scopeTitle}`, 70, 72, 1460, 1, 38, 44, true, COLORS.ink);
-  add('period', `${facts.periodText} · One-page success story`, 70, 110, 1460, 1, 22, 28, false, COLORS.muted);
+  add(
+    'store',
+    `${facts.customer} ${facts.store} | ${facts.scopeTitle}`,
+    70,
+    72,
+    1460,
+    1,
+    38,
+    44,
+    true,
+    COLORS.green,
+  );
+  add(
+    'period',
+    `${facts.periodText} · One-page success story`,
+    70,
+    110,
+    1460,
+    1,
+    22,
+    28,
+    false,
+    COLORS.muted,
+  );
 
   const actionTitle = inputs.slideTitle.trim() || DEFAULT_ACTION_TITLE;
   const action = inputs.actionText.trim() || DEFAULT_ACTION_TEXT;
   const headline = inputs.headline.trim() || DEFAULT_HEADLINE;
   const uplift = facts.upliftText ?? 'n/a';
   const added = facts.addedText ?? 'n/a';
-  const chartFacts = { values: facts.series, labels: facts.labels, split: facts.split, firstLabel: facts.firstLabel, lastLabel: facts.lastLabel };
-  const card = (x: number, y: number, w: number, h: number, label: string, value: string, accent: string): SlideCard => ({
+  const chartFacts = {
+    values: facts.series,
+    labels: facts.labels,
+    split: facts.split,
+    firstLabel: facts.firstLabel,
+    lastLabel: facts.lastLabel,
+  };
+  const card = (
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    label: string,
+    value: string,
+    accent: string,
+  ): SlideCard => ({
     box: { x, y, w, h },
     label,
     value,
@@ -177,7 +256,7 @@ export function buildSlide(facts: SlideFacts, inputs: StoryInputs, measure: Meas
       add('actionTitle', actionTitle, 475, 660, 700, 1, 19, 24, true, COLORS.green);
       add('action', action, 475, 700, 700, 3, 25, 34, true, COLORS.ink);
       cards = [
-        card(1210, 640, 145, 135, 'CHANGE', uplift, COLORS.green),
+        card(1210, 640, 145, 135, 'CHANGE', uplift, COLORS.brightGreen),
         card(1370, 640, 165, 135, 'ADDED', added, COLORS.grey),
       ];
       break;
@@ -185,8 +264,16 @@ export function buildSlide(facts: SlideFacts, inputs: StoryInputs, measure: Meas
       add('kicker', 'THE STORE STORY', 70, 165, 900, 1, 22, 28, true, COLORS.green);
       add('headline', headline, 70, 230, 900, 3, 48, 58, true, COLORS.ink);
       cards = [
-        card(70, 455, 390, 150, 'SALES CHANGE', uplift, COLORS.green),
-        card(490, 455, 390, 150, 'ADDED VALUE', facts.addedText === null ? added : added + facts.addedUnitsSuffix, COLORS.grey),
+        card(70, 455, 390, 150, 'SALES CHANGE', uplift, COLORS.brightGreen),
+        card(
+          490,
+          455,
+          390,
+          150,
+          'ADDED VALUE',
+          facts.addedText === null ? added : added + facts.addedUnitsSuffix,
+          COLORS.grey,
+        ),
       ];
       photo = { x: 1040, y: 170, w: 490, h: Math.round(490 / PHOTO_ASPECT) };
       add('actionTitle', actionTitle, 70, 690, 900, 1, 20, 26, true, COLORS.green);
@@ -194,20 +281,40 @@ export function buildSlide(facts: SlideFacts, inputs: StoryInputs, measure: Meas
       chartBox = null;
       break;
     default: {
-      const photoY = inputs.captionPlacement === 'above' && inputs.caption.trim() !== '' ? 260 : 150;
+      const photoY =
+        inputs.captionPlacement === 'above' && inputs.caption.trim() !== '' ? 260 : 150;
       photo = { x: 70, y: photoY, w: 600, h: Math.round(600 / PHOTO_ASPECT) };
       add('actionTitle', actionTitle, 720, 190, 790, 1, 20, 26, true, COLORS.green);
       add('action', action, 720, 235, 790, 3, 30, 34, true, COLORS.ink);
       add('headline', headline, 720, 342, 790, 2, 24, 30, true, COLORS.ink);
       cards = [
-        card(720, 415, 360, 115, 'SALES CHANGE', uplift, COLORS.green),
-        card(1110, 415, 360, 115, 'ADDED VALUE', facts.addedText === null ? added : added + facts.addedUnitsSuffix, COLORS.grey),
+        card(720, 415, 360, 115, 'SALES CHANGE', uplift, COLORS.brightGreen),
+        card(
+          1110,
+          415,
+          360,
+          115,
+          'ADDED VALUE',
+          facts.addedText === null ? added : added + facts.addedUnitsSuffix,
+          COLORS.grey,
+        ),
       ];
       chartBox = { x: 720, y: 565, w: 790, h: 190 };
     }
   }
 
-  add('footer', `${facts.customer} · Sales Builder`, 70, 870, 1460, 1, 16, 20, false, COLORS.muted);
+  add(
+    'footer',
+    inputs.showCustomer ? `${facts.customer} · Sales Builder` : 'Sales Builder',
+    70,
+    870,
+    1460,
+    1,
+    16,
+    20,
+    false,
+    COLORS.muted,
+  );
 
   return {
     width: SLIDE_WIDTH,
@@ -219,7 +326,11 @@ export function buildSlide(facts: SlideFacts, inputs: StoryInputs, measure: Meas
     chart: chartBox === null ? null : { box: chartBox, ...chartFacts },
     stickers: inputs.stickers.map((s) => {
       const h = Math.round(s.kind === 'smiley' ? s.size * 0.9 : s.size);
-      return { id: s.id, kind: s.kind, box: { x: Math.round(s.x - s.size / 2), y: Math.round(s.y - h / 2), w: s.size, h } };
+      return {
+        id: s.id,
+        kind: s.kind,
+        box: { x: Math.round(s.x - s.size / 2), y: Math.round(s.y - h / 2), w: s.size, h },
+      };
     }),
   };
 }
@@ -260,9 +371,18 @@ function buildCaption(inputs: StoryInputs, photo: Box, measure: Measure): SlideC
 }
 
 /** Word-wraps a text to a width; past the last allowed line, the line ends with an ellipsis. */
-export function fitLines(text: string, width: number, maxLines: number, font: FontSpec, measure: Measure): string[] {
+export function fitLines(
+  text: string,
+  width: number,
+  maxLines: number,
+  font: FontSpec,
+  measure: Measure,
+): string[] {
   const fits = (value: string) => measure(value, font) <= width;
-  const words = text.trim().split(/\s+/).filter((w) => w !== '');
+  const words = text
+    .trim()
+    .split(/\s+/)
+    .filter((w) => w !== '');
   const lines: string[] = [];
   let line = '';
   for (const word of words) {
@@ -295,7 +415,12 @@ export function fitLines(text: string, width: number, maxLines: number, font: Fo
 }
 
 /** "<customer>-<store>-<week end>.<extension>", lower case, any other characters as single hyphens. */
-export function slideFileName(customer: string, store: string, weekEnd: string, extension: string): string {
+export function slideFileName(
+  customer: string,
+  store: string,
+  weekEnd: string,
+  extension: string,
+): string {
   const slug = `${customer} ${store} ${weekEnd}`
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')

@@ -1,6 +1,15 @@
 import { Combobox, ComboboxPopup, ComboboxWidget } from '@angular/aria/combobox';
 import { Listbox, Option } from '@angular/aria/listbox';
-import { afterRenderEffect, Component, computed, input, model, signal, viewChild } from '@angular/core';
+import {
+  afterRenderEffect,
+  Component,
+  computed,
+  input,
+  model,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { suggestTerritories } from '../territory-match';
 
 /**
@@ -20,6 +29,9 @@ export class TerritoryField {
   readonly remember = model.required<boolean>();
   /** The entered code matches none of the project's codes. */
   readonly unknown = input(false);
+  /** The code remembered on this tablet, offered as a chip; null for none. */
+  readonly recent = input<string | null>(null);
+  readonly useRecent = output();
 
   protected readonly expanded = signal(false);
   protected readonly chosen = signal<string[]>([]);

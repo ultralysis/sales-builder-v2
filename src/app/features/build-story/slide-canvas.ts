@@ -1,4 +1,14 @@
-import { Box, COLORS, FontSpec, Measure, SLIDE_HEIGHT, SLIDE_WIDTH, SlideSpec, StickerKind } from './slide';
+import {
+  Box,
+  COLORS,
+  FontSpec,
+  Measure,
+  PHOTO_PLACEHOLDER,
+  SLIDE_HEIGHT,
+  SLIDE_WIDTH,
+  SlideSpec,
+  StickerKind,
+} from './slide';
 
 /** The pictures the slide draws: the cropped, adjusted photo and the sticker drawings. */
 export interface SlideImages {
@@ -21,10 +31,14 @@ export function canvasMeasure(context: CanvasRenderingContext2D): Measure {
 }
 
 /** Draws the slide model on a 1600 x 900 canvas context. */
-export function drawSlide(c: CanvasRenderingContext2D, slide: SlideSpec, images: SlideImages): void {
+export function drawSlide(
+  c: CanvasRenderingContext2D,
+  slide: SlideSpec,
+  images: SlideImages,
+): void {
   c.save();
   c.globalAlpha = 1;
-  c.fillStyle = COLORS.page;
+  c.fillStyle = COLORS.paper;
   c.fillRect(0, 0, slide.width, slide.height);
   c.textBaseline = 'alphabetic';
   c.textAlign = 'start';
@@ -94,20 +108,23 @@ export function exportPng(
   download(canvas.toDataURL('image/png'), fileName);
 }
 
+/** The photo in its square frame, or the prototype's "STORE PHOTO" placeholder until one is chosen. */
 function drawPhoto(c: CanvasRenderingContext2D, box: Box, photo: CanvasImageSource | null): void {
   c.save();
-  roundedRect(c, box, 8);
+  c.beginPath();
+  c.rect(box.x, box.y, box.w, box.h);
   c.clip();
   if (photo) {
     c.drawImage(photo, box.x, box.y, box.w, box.h);
   } else {
-    c.fillStyle = '#eef3ee';
+    c.fillStyle = COLORS.photoFrame;
     c.fillRect(box.x, box.y, box.w, box.h);
-    c.fillStyle = COLORS.muted;
-    c.font = fontOf({ size: 22, bold: false });
-    c.textAlign = 'center';
-    c.fillText('Add a photo', box.x + box.w / 2, box.y + box.h / 2 + 8);
+    c.fillStyle = COLORS.photoFrameText;
     c.textAlign = 'start';
+    c.font = fontOf({ size: 22, bold: true });
+    c.fillText(PHOTO_PLACEHOLDER[0], box.x + 22, box.y + 44);
+    c.font = fontOf({ size: 16, bold: false });
+    c.fillText(PHOTO_PLACEHOLDER[1], box.x + 22, box.y + 74);
   }
   c.restore();
 }
@@ -121,7 +138,8 @@ function drawChart(c: CanvasRenderingContext2D, chart: NonNullable<SlideSpec['ch
   const lo = Math.min(...values);
   const hi = Math.max(...values);
   const range = hi - lo || Math.max(1, Math.abs(hi) * 0.2);
-  const x = (i: number) => left + (values.length <= 1 ? 0 : (i / (values.length - 1)) * (right - left));
+  const x = (i: number) =>
+    left + (values.length <= 1 ? 0 : (i / (values.length - 1)) * (right - left));
   const y = (v: number) => bottom - ((v - lo + range * 0.1) / (range * 1.2)) * (bottom - top);
 
   c.strokeStyle = '#dbe2e9';
@@ -138,7 +156,8 @@ function drawChart(c: CanvasRenderingContext2D, chart: NonNullable<SlideSpec['ch
     c.lineCap = 'round';
     c.lineJoin = 'round';
     c.beginPath();
-    for (let i = from; i <= to; i++) (i === from ? c.moveTo.bind(c) : c.lineTo.bind(c))(x(i), y(values[i]));
+    for (let i = from; i <= to; i++)
+      (i === from ? c.moveTo.bind(c) : c.lineTo.bind(c))(x(i), y(values[i]));
     c.stroke();
   };
   line(0, split, COLORS.grey);

@@ -26,24 +26,28 @@ Switching SHALL redraw the chart, the insight and the week detail in the chosen 
 - **THEN** the chart and figures show units, and no week is inspected
 
 ### Requirement: The user narrows the chart to items of a chart level
-Step 2 SHALL offer the whole store and one choice per configured chart level, labelled with the level's label.
-Choosing a level SHALL show that level's items sold by the store, highest sales value first, with a search that matches any part of the item name without regard to case, and a "1 item" / "Multiple items" switch, as in the prototype.
-In "1 item", the user SHALL choose exactly one item, and the level's first item SHALL be chosen when the level is opened; the chart SHALL show that item's sales, titled with its name.
-In "Multiple items", the user SHALL tick one or more items, and the last ticked item SHALL stay ticked; the chart SHALL show the ticked items' combined sales as one line, titled with the names joined with "+" for up to three items, or "<N> items" for more.
-Switching to "Multiple items" SHALL keep the chosen item ticked, and switching to "1 item" SHALL keep the first ticked item chosen.
+Step 2 SHALL offer the whole store and one choice per configured chart level, labelled with the level's label, as buttons in rows of three.
+Choosing a level SHALL show that level's items sold by the store, highest sales value first, with a search that matches any part of the item name without regard to case.
+Every level except the last SHALL be a checklist that starts with "All <level>" ticked, showing all of the level's items combined; ticking items SHALL show only those items combined, and unticking the last one SHALL go back to "All <level>".
+The last level (the most detailed, such as SKU) SHALL offer the prototype's "1 item" and "Multiple items" switch: "1 item" chooses exactly one item, starting with the level's first item; "Multiple items" combines the ticked items and keeps the last ticked item ticked.
+The chart SHALL be titled "All <level> · combined", the item name, the names joined with " + " for up to three items, or "<N> items · combined" for more, and a summary under the list SHALL say what is shown.
 Changing the scope, the mode or the chosen items SHALL clear the inspected week.
 
-#### Scenario: Opening a level
+#### Scenario: Opening a checklist level
 - **WHEN** the user chooses the brand level
-- **THEN** "1 item" is selected, the best-selling brand is chosen, and the chart shows that brand's sales
+- **THEN** "All brands" is ticked, and the chart shows all brands combined, titled "All brands · combined"
 
 #### Scenario: Two brands combined
-- **WHEN** the user switches to "Multiple items" and ticks a second brand
-- **THEN** the chart shows one line of the two brands' combined sales, titled with both names joined by "+"
+- **WHEN** the user ticks two brands
+- **THEN** "All brands" is unticked and the chart shows one line of the two brands' combined sales, titled with both names joined by " + "
 
-#### Scenario: Last item stays ticked
-- **WHEN** only one item is ticked in "Multiple items" and the user unticks it
-- **THEN** it stays ticked
+#### Scenario: Back to all
+- **WHEN** the user unticks the only ticked brand
+- **THEN** "All brands" is ticked again
+
+#### Scenario: The last level
+- **WHEN** the user chooses the last configured level
+- **THEN** "1 item" is selected, its first item is chosen, and the chart shows that item
 
 #### Scenario: Searching items
 - **WHEN** the user types "kind" in the item search at the brand level

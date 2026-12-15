@@ -33,12 +33,20 @@ The app SHALL NOT retry the rejected request automatically.
 - **WHEN** a store list request is rejected as unauthenticated
 - **THEN** the app replaces Step 1 with the sign-in message
 
+#### Scenario: Sign-in page instead of data
+- **WHEN** a request is answered with a whole HTML page, such as the portal's sign-in page reached through a proxy
+- **THEN** the request is treated as unauthenticated and the app shows the sign-in message
+
 ### Requirement: Backend failures are recoverable
 When a backend request fails for a reason other than authentication or an unknown project, the app SHALL show an error message in the affected area with a "Try again" action that repeats the request.
 
 #### Scenario: Store list fails
 - **WHEN** the store list request fails with a server error
 - **THEN** the store area shows an error with "Try again", and the territory field stays usable
+
+#### Scenario: Server answers with plain text
+- **WHEN** the configuration request is answered with plain text that is not JSON or an HTML page, such as comphp's "Class not found"
+- **THEN** the app shows the "could not load this project" message with "Try again", and not the sign-in message
 
 #### Scenario: Retry succeeds
 - **WHEN** the user presses "Try again" and the repeated request succeeds
@@ -56,12 +64,13 @@ A step SHALL be reachable from the progress bar only when every earlier step is 
 - **WHEN** a store is chosen and the user continues
 - **THEN** "Find uplift" is marked current and "Choose store" can be activated to return to Step 1
 
-### Requirement: Steps not yet built show a placeholder
-Until Steps 2 and 3 are delivered, reaching either SHALL show a placeholder that names the chosen store and offers a way back to Step 1.
+### Requirement: The top bar names the app and offers Start again
+The top bar SHALL show the Ultralysis logo, the title "Build your store story" with the project name underneath, the three-step progress, and a "Start again" button, as in the prototype.
+"Start again" SHALL forget the chosen store, the Step 2 choices and the Step 3 story for this visit, keep any territory code remembered on the tablet, and return to Step 1.
 
-#### Scenario: Continue from Step 1
-- **WHEN** the user continues with a chosen store
-- **THEN** the Step 2 placeholder shows the store's customer, name and number, and a "Change store" action returns to Step 1 with the store still selected
+#### Scenario: Start again from Step 3
+- **WHEN** the user is on Step 3 and chooses "Start again"
+- **THEN** Step 1 is shown with no store chosen, and "Find uplift" and "Build story" cannot be activated
 
 ### Requirement: The shell meets accessibility minimums
 The app shell and every step SHALL pass automated axe checks and meet WCAG 2.2 AA, including visible focus, colour contrast, and keyboard operation of every control.

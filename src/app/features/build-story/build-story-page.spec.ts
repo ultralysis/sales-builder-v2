@@ -3,7 +3,15 @@ import { TestBed } from '@angular/core/testing';
 import { StoryFlow } from '../../flow/story-flow';
 import { axeViolations, describeViolations } from '../../../testing/axe';
 import { FakeTabappV2Client } from '../../../testing/fake-tabapp-v2-client';
-import { buttonNamed, byLabel, linkNamed, openApp, resetLocation, textOf, typeInto } from '../../../testing/open-app';
+import {
+  buttonNamed,
+  byLabel,
+  linkNamed,
+  openApp,
+  resetLocation,
+  textOf,
+  typeInto,
+} from '../../../testing/open-app';
 import { openStep3, slideText } from '../../../testing/open-step3';
 import { sampleActivity } from '../../../testing/sample-activity';
 import { RDM_STORES } from '../../../testing/sample-data';
@@ -15,7 +23,9 @@ describe('Step 3 build story', () => {
     const { root } = await openStep3();
 
     expect(textOf(root.querySelector('h1'))).toBe('Make it a story worth sharing');
-    expect(textOf(root.querySelector('[data-testid="activity-note"]'))).toBe('Activity week ending 3 Jul 2026');
+    expect(textOf(root.querySelector('[data-testid="activity-note"]'))).toBe(
+      'Activity week ending 3 Jul 2026',
+    );
     const slide = slideText(root);
     expect(slide).toContain('Asda Wolverhampton ASDA | All store sales');
     expect(slide).toContain('5 Jun 2026 to 24 Jul 2026');
@@ -61,40 +71,36 @@ describe('Step 3 build story', () => {
     expect(textOf(root.querySelector('[data-testid="headline-left"]'))).toBe('64 characters left');
   });
 
-  it('edits the slide title and resets it to the default', async () => {
+  it('edits the slide title from the pencil and resets it to the default', async () => {
     const { root, settle } = await openStep3();
+    expect(textOf(root.querySelector('.title-line strong'))).toBe('WHAT HAPPENED IN STORE');
+    expect(byLabel(root, 'Slide title')).toBeNull();
 
+    buttonNamed(root, 'Edit slide title')?.click();
+    await settle();
+    expect(byLabel<HTMLInputElement>(root, 'Slide title')?.maxLength).toBe(60);
     typeInto(byLabel(root, 'Slide title'), 'OUR SIDE STACK');
     await settle();
     expect(slideText(root)).toContain('OUR SIDE STACK');
+    expect(textOf(root.querySelector('.title-line strong'))).toBe('OUR SIDE STACK');
 
     buttonNamed(root, 'Reset title')?.click();
     await settle();
     expect(byLabel<HTMLInputElement>(root, 'Slide title')?.value).toBe('WHAT HAPPENED IN STORE');
-    expect(byLabel<HTMLInputElement>(root, 'Slide title')?.maxLength).toBe(60);
   });
 
-  it('keeps the story when the user changes week and comes back', async () => {
+  it('keeps the story when the user goes back to the chart and returns', async () => {
     const { root, settle, harness } = await openStep3();
     typeInto(byLabel(root, 'Headline'), 'Kept headline');
     await settle();
 
-    linkNamed(root, 'Change week')?.click();
+    linkNamed(root, 'Back to chart')?.click();
     await settle();
     expect(TestBed.inject(Location).path()).toBe('/uplift');
 
     await harness.navigateByUrl('/story');
     await settle();
     expect(byLabel<HTMLInputElement>(root, 'Headline')?.value).toBe('Kept headline');
-  });
-
-  it('goes back to Step 1 with Change store', async () => {
-    const { root, settle } = await openStep3();
-
-    linkNamed(root, 'Change store')?.click();
-    await settle();
-
-    expect(TestBed.inject(Location).path()).toBe('/store');
   });
 
   it('passes the axe checks', async () => {

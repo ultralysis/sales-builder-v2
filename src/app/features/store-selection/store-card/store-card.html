@@ -1,15 +1,27 @@
 <label class="store-card" [class.store-card--selected]="selected()" data-testid="store-card">
-  <input class="store-card__radio" type="radio" [name]="group()" [checked]="selected()" (change)="choose.emit()" />
-  <span
-    class="store-card__badge"
-    data-testid="customer-badge"
-    aria-hidden="true"
-    [style.background-color]="badge().background"
-    [style.color]="badge().text"
-    >{{ monogram() }}</span
-  >
+  <input
+    class="store-card__radio"
+    type="radio"
+    [name]="group()"
+    [checked]="selected()"
+    (change)="choose.emit()"
+  />
+  @if (logoImage(); as image) {
+    <span class="store-card__logo store-card__logo--image" aria-hidden="true">
+      <img [ngSrc]="image" alt="" fill data-testid="customer-logo" (error)="onLogoError()" />
+    </span>
+  } @else {
+    <span
+      class="store-card__logo"
+      data-testid="customer-badge"
+      aria-hidden="true"
+      [style.color]="logo().color"
+      [style.border-bottom-color]="logo().underline"
+      >{{ logo().text }}</span
+    >
+  }
   <span class="store-card__text">
-    <span class="store-card__customer">{{ store().customer }}</span>
+    <span class="store-card__customer" data-testid="store-customer">{{ store().customer }}</span>
     <span class="store-card__name" data-testid="store-name">{{ store().name }}</span>
     <span class="store-card__meta">Store {{ store().sno }}</span>
   </span>

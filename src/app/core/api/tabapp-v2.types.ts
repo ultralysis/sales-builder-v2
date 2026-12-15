@@ -29,6 +29,8 @@ export interface Store {
   gid: number;
   customer: string;
   customerColor: string | null;
+  /** Site path of the customer's logo image (by GID), or null when the customer has no logo file. */
+  customerLogo: string | null;
   sno: string;
   name: string;
 }
@@ -106,7 +108,12 @@ export interface StorySave {
   level: string | null;
   items: readonly string[];
   window: number | null;
-  figures: { beforeAverage: number; afterAverage: number; upliftPercent: number | null; addedValue: number | null };
+  figures: {
+    beforeAverage: number;
+    afterAverage: number;
+    upliftPercent: number | null;
+    addedValue: number | null;
+  };
   preset: string;
   layout: string;
   slideTitle: string;

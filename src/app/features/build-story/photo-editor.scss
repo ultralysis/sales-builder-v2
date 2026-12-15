@@ -35,18 +35,197 @@
   }
 }
 
-.photo__tools {
-  display: grid;
-  gap: 8px;
-  margin-top: 6px;
+// The "Adjust your photo" panel, as the prototype's crop tools.
+.panel {
+  margin-top: 5px;
+  padding: 11px;
+  border: 1px solid #dce4ed;
+  border-radius: var(--radius-sm);
+  background: #f8fafc;
 }
 
-.photo__area {
+.panel__head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+
+  strong {
+    font-size: 12px;
+  }
+}
+
+.panel__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tool {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  background: var(--page);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover:not(:disabled),
+  &[aria-expanded='true'] {
+    background: var(--green-tint);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.55;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+.tool--tune::before {
+  content: '\2726';
+  color: var(--green-strong);
+  font-size: 18px;
+}
+
+.tool--reset::before {
+  content: '\21BA';
+  color: #37536f;
+  font-size: 22px;
+}
+
+.lock {
+  min-height: 39px;
+  padding: 7px 11px;
+  border: 1px solid #b9d9c1;
+  border-radius: 3px;
+  background: #edf9f0;
+  color: #216536;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+.lock--locked {
+  border-color: #c7d2df;
+  background: #edf2f7;
+  color: #344c68;
+}
+
+// "Improve the photo", a pop-up under the panel's header.
+.tune {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 5px);
+  right: 0;
+  width: min(330px, calc(100vw - 56px));
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--page);
+  box-shadow: 0 10px 26px rgb(29 39 52 / 16%);
+}
+
+.tune__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.tune__auto {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid #8c9bb0;
+  border-radius: 3px;
+  background: var(--page);
+  color: #37536f;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    border-color: var(--green-strong);
+    background: var(--green-tint);
+    color: var(--green-deep);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+.tune__range {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: #43546a;
+  font-size: 11px;
+  font-weight: 700;
+
+  input {
+    width: 100%;
+    accent-color: var(--green-strong);
+  }
+
+  output {
+    text-align: right;
+  }
+}
+
+.panel__zoom {
+  margin: 0 0 9px;
+  padding: 2px 0 8px;
+  border-bottom: 1px solid #dce4ed;
+}
+
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 700;
+
+  input {
+    flex: 1;
+    accent-color: var(--green-strong);
+  }
+
+  output {
+    min-width: 28px;
+    text-align: right;
+  }
+}
+
+.panel__preview {
   display: block;
   width: 100%;
+  max-width: 620px;
   height: auto;
-  border: 2px dashed var(--control-border);
+  margin: 0 auto;
   border-radius: var(--radius-sm);
+  background: var(--row);
   cursor: grab;
   touch-action: none;
 
@@ -56,60 +235,15 @@
   }
 }
 
-.photo__area--locked {
-  border-style: solid;
+.panel--locked .panel__preview {
   cursor: default;
+  touch-action: auto;
 }
 
-.photo__zoom {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-
-  input {
-    flex: 1;
-    accent-color: var(--green-strong);
-  }
-}
-
-.photo__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.photo__tune {
-  display: grid;
-  gap: 8px;
-  justify-items: start;
-}
-
-.photo__tune-panel {
-  display: grid;
-  gap: 8px;
-  width: 100%;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--row);
-}
-
-.photo__range {
-  display: grid;
-  grid-template-columns: 90px minmax(0, 1fr) 48px;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-
-  input {
-    accent-color: var(--green-strong);
-  }
-
-  output {
-    color: var(--muted);
-    text-align: right;
-  }
+.panel__caption {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
 }
 
 .photo__after {

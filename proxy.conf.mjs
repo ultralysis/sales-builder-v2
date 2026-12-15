@@ -12,4 +12,6 @@ const forward = { target, secure: true, changeOrigin: true, logLevel: 'warn' };
 export default {
   '/comphp': forward,
   '/sales-builder': forward,
+  // Customer logos on the store cards (by GID), as legacy Sales Builder shows them.
+  '/assets/img/apk-group-logo': forward,
 };

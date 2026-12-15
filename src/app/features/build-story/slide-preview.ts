@@ -1,4 +1,13 @@
-import { Component, computed, effect, ElementRef, input, output, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { PLACEMENTS } from './caption-editor';
 import { CaptionPlacement, SLIDE_HEIGHT, SLIDE_WIDTH, SlideSpec } from './slide';
 import { drawSlide, SlideImages } from './slide-canvas';
@@ -58,18 +67,26 @@ export class SlidePreview {
   readonly moveSticker = output<{ id: string; x: number; y: number }>();
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
-  private readonly dragging = signal<{ id: string; pointer: number; dx: number; dy: number } | null>(null);
+  private readonly dragging = signal<{
+    id: string;
+    pointer: number;
+    dx: number;
+    dy: number;
+  } | null>(null);
 
   protected readonly description = computed(() => {
     const slide = this.slide();
     const texts = slide.texts.filter((t) => t.id !== 'footer').map((t) => t.lines.join(' '));
+    const footer = slide.texts.find((t) => t.id === 'footer');
     const cards = slide.cards.map((c) => `${sentence(c.label)} ${c.value}`);
     const kinds = slide.stickers.map((st) => (st.kind === 'smiley' ? 'smiley' : 'Christmas tree'));
     const stickers = kinds.length > 0 ? [`Stickers: ${kinds.join(', ')}`] : [];
     const where = PLACEMENTS.find((p) => p.id === this.captionPlacement())?.description ?? '';
-    const caption = slide.caption ? [`Photo caption, ${where}: ${slide.caption.lines.join(' ')}`] : [];
+    const caption = slide.caption
+      ? [`Photo caption, ${where}: ${slide.caption.lines.join(' ')}`]
+      : [];
     const photo = this.photoName();
-    return `Slide preview. ${[...texts, ...cards, ...caption, photo ? `Photo: ${photo}` : 'No photo', ...stickers].join('. ')}.`;
+    return `Slide preview. ${[...texts, ...cards, ...caption, photo ? `Photo: ${photo}` : 'No photo', ...stickers, ...(footer ? [`Footer: ${footer.lines.join(' ')}`] : [])].join('. ')}.`;
   });
 
   constructor() {
@@ -85,7 +102,13 @@ export class SlidePreview {
     if (!point) return;
     const hit = [...this.slide().stickers]
       .reverse()
-      .find((s) => point.x >= s.box.x && point.x <= s.box.x + s.box.w && point.y >= s.box.y && point.y <= s.box.y + s.box.h);
+      .find(
+        (s) =>
+          point.x >= s.box.x &&
+          point.x <= s.box.x + s.box.w &&
+          point.y >= s.box.y &&
+          point.y <= s.box.y + s.box.h,
+      );
     if (!hit) return;
     this.dragging.set({
       id: hit.id,
@@ -110,7 +133,10 @@ export class SlidePreview {
   private toSlide(event: PointerEvent): { x: number; y: number } | null {
     const box = this.canvas().nativeElement.getBoundingClientRect();
     if (box.width === 0 || box.height === 0) return null;
-    return { x: ((event.clientX - box.left) / box.width) * SLIDE_WIDTH, y: ((event.clientY - box.top) / box.height) * SLIDE_HEIGHT };
+    return {
+      x: ((event.clientX - box.left) / box.width) * SLIDE_WIDTH,
+      y: ((event.clientY - box.top) / box.height) * SLIDE_HEIGHT,
+    };
   }
 }
 

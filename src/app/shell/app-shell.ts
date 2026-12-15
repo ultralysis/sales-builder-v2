@@ -4,6 +4,7 @@ import { NgOptimizedImage } from '@angular/common';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map, skip } from 'rxjs';
 import { ProjectContext, ProjectState } from '../core/project/project-context';
+import { StartAgain } from '../flow/start-again';
 import { AppMessage } from './app-message/app-message';
 import { stepOf } from './current-step';
 import { StepProgress } from './step-progress/step-progress';
@@ -18,6 +19,7 @@ import { StepProgress } from './step-progress/step-progress';
 export class AppShell {
   private readonly router = inject(Router);
   protected readonly project = inject(ProjectContext);
+  protected readonly startAgain = inject(StartAgain);
 
   protected readonly currentStep = toSignal(
     this.router.events.pipe(
@@ -44,7 +46,9 @@ export class AppShell {
         takeUntilDestroyed(),
       )
       .subscribe(() =>
-        afterNextRender(() => focusHeading(host.querySelector<HTMLElement>('main h1')), { injector }),
+        afterNextRender(() => focusHeading(host.querySelector<HTMLElement>('main h1')), {
+          injector,
+        }),
       );
   }
 

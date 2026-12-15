@@ -6,7 +6,7 @@
   display: grid;
   grid-template-columns: 1fr 235px;
   gap: 12px;
-  margin: 20px 0 15px;
+  margin: 4px 0 15px;
 }
 
 .store-area {
@@ -36,6 +36,25 @@
   gap: 11px;
 }
 
+.store-grid {
+  // Leaves room above the grid when a page change scrolls it to the top.
+  scroll-margin-top: 14px;
+}
+
+.store-pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 4px;
+}
+
+.store-pages__count {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 @media (max-width: 1100px) {
   .store-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -53,4 +72,35 @@
   .store-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.panel-head__tag {
+  color: var(--green-strong);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.section-divider {
+  margin: 16px 0;
+  border-top: 1px solid var(--border);
+}
+
+.section-title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.section-help {
+  margin: 4px 0 12px;
+  color: var(--muted);
+  font-size: 13px;
 }

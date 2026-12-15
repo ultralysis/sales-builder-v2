@@ -1,8 +1,63 @@
 .territory {
   display: grid;
-  grid-template-columns: minmax(250px, 1.2fr) minmax(220px, 1fr);
+  grid-template-columns: minmax(250px, 1.2fr) minmax(220px, 0.8fr) minmax(240px, 1fr);
   gap: 14px;
   align-items: start;
+}
+
+.territory__find {
+  padding-top: 39px;
+
+  p {
+    margin: 0;
+  }
+}
+
+.territory__note {
+  margin-top: 6px !important;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+// Decorative search glyph inside the field, before the dropdown arrow.
+.territory__search {
+  position: absolute;
+  top: 50%;
+  right: 40px;
+  color: var(--muted);
+  font-size: 16px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.territory__recent {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 7px;
+  padding: 7px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--page);
+  color: var(--green-strong);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+
+  // Decorative "reuse" arrow, kept out of the button's accessible name.
+  &::before {
+    content: '\21B6';
+  }
+
+  &:hover {
+    background: var(--green-tint);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
 }
 
 .territory__control {
@@ -10,7 +65,7 @@
 }
 
 .territory__input {
-  padding-right: 44px;
+  padding-right: 64px;
 
   &:not(:placeholder-shown) {
     text-transform: uppercase;
@@ -111,12 +166,24 @@
   }
 }
 
+@media (max-width: 900px) {
+  .territory {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .territory__find {
+    display: none;
+  }
+}
+
 @media (max-width: 650px) {
   .territory {
     grid-template-columns: 1fr;
   }
 
-  .territory__remember {
+  .territory__remember,
+  .territory__find {
     margin-top: 0;
+    padding-top: 0;
   }
 }

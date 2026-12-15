@@ -2,12 +2,22 @@ import { TestBed } from '@angular/core/testing';
 import { StoryFlow } from '../../flow/story-flow';
 import { axeViolations, describeViolations } from '../../../testing/axe';
 import { FakeTabappV2Client } from '../../../testing/fake-tabapp-v2-client';
-import { buttonNamed, openApp, pointerClick, press, resetLocation, textOf } from '../../../testing/open-app';
+import {
+  buttonNamed,
+  openApp,
+  pointerClick,
+  press,
+  resetLocation,
+  textOf,
+} from '../../../testing/open-app';
 import { RDM_STORES } from '../../../testing/sample-data';
 
 async function openStep2() {
   const client = new FakeTabappV2Client();
-  const app = await openApp('/uplift', { client, before: () => TestBed.inject(StoryFlow).chooseStore(RDM_STORES[0]) });
+  const app = await openApp('/uplift', {
+    client,
+    before: () => TestBed.inject(StoryFlow).chooseStore(RDM_STORES[0]),
+  });
   await app.settle();
   return app;
 }
@@ -40,6 +50,30 @@ function drag(root: HTMLElement, from: number, to: number): void {
 
 describe('Step 2 chart', () => {
   afterEach(resetLocation);
+
+  it('keeps the first and last date labels inside the chart, starting and ending at their weeks', async () => {
+    const { root, settle } = await openStep2();
+    const dateLabels = () => [
+      ...root.querySelectorAll<SVGTextElement>('[data-testid="chart-date"]'),
+    ];
+    const anchors = () => dateLabels().map((label) => label.getAttribute('text-anchor'));
+
+    expect(dateLabels().length).toBeGreaterThan(2);
+    expect(anchors()[0]).toBe('start');
+    expect(
+      anchors()
+        .slice(1, -1)
+        .every((anchor) => anchor === 'middle'),
+    ).toBe(true);
+    expect(anchors().at(-1)).toBe('end');
+
+    // The last label still names the latest week, at its point.
+    const lastWeek = root.querySelectorAll<SVGCircleElement>('[data-testid="chart-week"]');
+    expect(dateLabels().at(-1)?.getAttribute('x')).toBe(
+      lastWeek[lastWeek.length - 1].getAttribute('cx'),
+    );
+    await settle();
+  });
 
   it('asks to tap a week until one is inspected', async () => {
     const { root } = await openStep2();
@@ -132,7 +166,9 @@ describe('Step 2 chart', () => {
   it('announces the inspected week to screen readers', async () => {
     const { root } = await openStep2();
 
-    expect(root.querySelector('[data-testid="week-detail"]')?.getAttribute('aria-live')).toBe('polite');
+    expect(root.querySelector('[data-testid="week-detail"]')?.getAttribute('aria-live')).toBe(
+      'polite',
+    );
   });
 
   it('zooms to the weeks dragged across, clears an inspected week outside them, and resets', async () => {
@@ -183,7 +219,7 @@ describe('Step 2 chart', () => {
 
   it('passes the axe checks with items ticked at a level and a week inspected in a window', async () => {
     const { root, settle } = await openStep2();
-    buttonNamed(root, 'Brand')?.click();
+    buttonNamed(root, 'Brand Range')?.click();
     await settle();
     buttonNamed(root, 'Multiple items')?.click();
     await settle();

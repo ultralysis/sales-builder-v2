@@ -47,16 +47,31 @@
   cursor: pointer;
 }
 
-.store-card__badge {
+.store-card__logo {
   display: grid;
   flex: none;
   place-items: center;
-  width: 52px;
+  width: 60px;
   height: 52px;
+  padding: 2px;
+  border-bottom: 3px solid;
   border-radius: var(--radius-md);
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  background: var(--page);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+// The customer's own logo: a white box holding the image, kept whole.
+.store-card__logo--image {
+  position: relative;
+  border-bottom: 0;
+
+  img {
+    object-fit: contain;
+  }
 }
 
 .store-card__text {

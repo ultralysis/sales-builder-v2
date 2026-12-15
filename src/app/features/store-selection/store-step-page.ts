@@ -1,4 +1,15 @@
-import { Component, computed, DestroyRef, effect, inject, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  linkedSignal,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { apiErrorOf } from '../../core/api/api-error';
@@ -10,6 +21,8 @@ import { StoryFlow } from '../../flow/story-flow';
 import { SelectedStoreBar } from './selected-store-bar/selected-store-bar';
 import { StoreCard } from './store-card/store-card';
 import { filterStores } from './store-filter';
+import { Pager } from '../../shared/pager/pager';
+import { StoreListWatcher } from './store-list-watcher';
 import { StoreStepState } from './store-step-state';
 import { TerritoryField } from './territory-field/territory-field';
 import { matchTerritory, suggestTerritories } from './territory-match';
@@ -17,10 +30,13 @@ import { matchTerritory, suggestTerritories } from './territory-match';
 /** Pause after typing before a search-mode request is made. */
 export const SEARCH_DEBOUNCE_MS = 300;
 
+/** Grid rows of store cards on one page (confirmed with the user on 2026-12-15). */
+export const ROWS_PER_PAGE = 8;
+
 /** Step 1: find the store where the uplift was spotted. */
 @Component({
   selector: 'sb-store-step-page',
-  imports: [SelectedStoreBar, StoreCard, TerritoryField],
+  imports: [Pager, SelectedStoreBar, StoreCard, TerritoryField],
   templateUrl: './store-step-page.html',
   styleUrl: './store-step-page.scss',
 })
@@ -46,7 +62,9 @@ export class StoreStepPage {
     this.territoriesResource.hasValue() ? this.territoriesResource.value().territories : [],
   );
   protected readonly territoriesLoaded = computed(() => this.territoriesResource.hasValue());
-  protected readonly territoriesFailed = computed(() => this.territoriesResource.error() !== undefined);
+  protected readonly territoriesFailed = computed(
+    () => this.territoriesResource.error() !== undefined,
+  );
   protected readonly matchedTerritory = computed(() =>
     matchTerritory(this.territoryCodes(), this.state.territoryText()),
   );
@@ -94,6 +112,48 @@ export class StoreStepPage {
       : filterStores(this.loadedStores(), this.state.searchText(), this.state.customer()),
   );
 
+  private readonly watcher = inject(StoreListWatcher);
+  private readonly grid = viewChild<ElementRef<HTMLElement>>('grid');
+  /** Cards per row at the current width, as the grid lays them out. */
+  private readonly columns = signal(4);
+  protected readonly pageSize = computed(() => ROWS_PER_PAGE * this.columns());
+  /**
+   * The index of a store on the current page: the first store of a new list (or the selected store,
+   * when Step 1 opens with one), kept when the cards per row change so the same stores stay in view.
+   */
+  private readonly anchor = linkedSignal({
+    source: this.visibleStores,
+    computation: (stores) => {
+      const selected = untracked(() => this.flow.store());
+      const at = selected
+        ? stores.findIndex((s) => s.gid === selected.gid && s.sno === selected.sno)
+        : -1;
+      return Math.max(at, 0);
+    },
+  });
+  protected readonly pageCount = computed(() =>
+    Math.max(1, Math.ceil(this.visibleStores().length / this.pageSize())),
+  );
+  /** The current page, from 1. */
+  protected readonly page = computed(() =>
+    Math.min(Math.floor(this.anchor() / this.pageSize()) + 1, this.pageCount()),
+  );
+  protected readonly shownStores = computed(() => {
+    const start = (this.page() - 1) * this.pageSize();
+    return this.visibleStores().slice(start, start + this.pageSize());
+  });
+  /** "Showing 33-64 of 120 stores". */
+  protected readonly shownCount = computed(() => {
+    const start = (this.page() - 1) * this.pageSize();
+    const total = this.visibleStores().length;
+    return `Showing ${start + 1}-${start + this.shownStores().length} of ${total} stores`;
+  });
+
+  protected goToPage(page: number): void {
+    this.anchor.set((page - 1) * this.pageSize());
+    this.grid()?.nativeElement.scrollIntoView({ block: 'start' });
+  }
+
   protected readonly truncated = computed(
     () => this.storesResource.hasValue() && this.storesResource.value().truncated,
   );
@@ -131,7 +191,8 @@ export class StoreStepPage {
           : 'unknownTerritory';
       }
     }
-    if (this.isSearchMode() && this.state.searchText().trim().length < this.minSearchLength()) return 'typeMore';
+    if (this.isSearchMode() && this.state.searchText().trim().length < this.minSearchLength())
+      return 'typeMore';
     if (this.storesResource.error()) return 'storesError';
     if (this.storesResource.isLoading() || !this.storesResource.hasValue()) return 'loading';
     return this.visibleStores().length === 0 ? 'noMatches' : 'list';
@@ -139,15 +200,26 @@ export class StoreStepPage {
 
   constructor() {
     this.prefillOnFirstVisit();
+    // While the grid is shown, follow its cards per row.
+    effect((onCleanup) => {
+      const grid = this.grid()?.nativeElement;
+      if (!grid) return;
+      const stop = untracked(() =>
+        this.watcher.watch(grid, { columns: (count) => this.columns.set(count) }),
+      );
+      onCleanup(stop);
+    });
     inject(DestroyRef).onDestroy(() => clearTimeout(this.searchTimer));
 
-    // A remembered code that is no longer one of the project's codes is forgotten.
+    // A remembered code that is no longer one of the project's codes is forgotten, with its chip.
     effect(() => {
-      if (!this.territoriesLoaded() || !this.state.territoryFromMemory()) return;
-      if (this.matchedTerritory() === null) {
+      const recent = this.state.recentCode();
+      if (!this.territoriesLoaded() || recent === null) return;
+      if (matchTerritory(this.territoryCodes(), recent) === null) {
         untracked(() => {
           this.memory.remove(this.projectId());
-          this.state.territoryFromMemory.set(false);
+          this.state.recentCode.set(null);
+          this.state.remember.set(false);
         });
       }
     });
@@ -188,14 +260,28 @@ export class StoreStepPage {
   protected onTerritoryText(text: string): void {
     const before = this.matchedTerritory();
     this.state.territoryText.set(text);
-    this.state.territoryFromMemory.set(false);
     const after = this.matchedTerritory();
     if (after !== before) {
       this.flow.chooseStore(null);
     }
     if (after !== null && this.state.remember()) {
       this.memory.save(this.projectId(), after);
+      this.state.recentCode.set(after);
     }
+  }
+
+  /** The chip is shown while the field does not already hold the recent code. */
+  protected readonly recentChip = computed(() => {
+    const recent = this.state.recentCode();
+    return recent !== null &&
+      this.state.territoryText().trim().toUpperCase() !== recent.toUpperCase()
+      ? recent
+      : null;
+  });
+
+  protected useRecentCode(): void {
+    const recent = this.state.recentCode();
+    if (recent !== null) this.onTerritoryText(recent);
   }
 
   protected onRememberChange(remember: boolean): void {
@@ -203,8 +289,10 @@ export class StoreStepPage {
     const matched = this.matchedTerritory();
     if (!remember) {
       this.memory.remove(this.projectId());
+      this.state.recentCode.set(null);
     } else if (matched !== null) {
       this.memory.save(this.projectId(), matched);
+      this.state.recentCode.set(matched);
     }
   }
 
@@ -213,7 +301,10 @@ export class StoreStepPage {
     this.state.searchText.set(text);
     if (this.isSearchMode()) {
       clearTimeout(this.searchTimer);
-      this.searchTimer = setTimeout(() => this.state.settledSearchText.set(text), SEARCH_DEBOUNCE_MS);
+      this.searchTimer = setTimeout(
+        () => this.state.settledSearchText.set(text),
+        SEARCH_DEBOUNCE_MS,
+      );
     }
   }
 
@@ -233,9 +324,10 @@ export class StoreStepPage {
     const projectId = this.projectId();
     if (this.state.projectId() === projectId) return;
     this.state.projectId.set(projectId);
+    // The field always starts empty; a remembered code is offered as the "Recent on this tablet" chip.
     const remembered = this.memory.load(projectId);
-    this.state.territoryText.set(remembered ?? '');
-    this.state.territoryFromMemory.set(remembered !== null);
+    this.state.territoryText.set('');
+    this.state.recentCode.set(remembered);
     // Off by default; shown on when the user chose to remember a code for this project earlier.
     this.state.remember.set(remembered !== null);
     this.state.searchText.set('');

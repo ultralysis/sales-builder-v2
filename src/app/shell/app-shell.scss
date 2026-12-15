@@ -45,6 +45,28 @@
   margin-left: auto;
 }
 
+.topbar__restart {
+  min-height: 40px;
+  padding: 9px 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--page);
+  color: var(--green-strong);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--green-tint);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
 main {
   max-width: var(--content-max);
   margin: 0 auto;
@@ -69,6 +91,10 @@ main {
     order: 3;
     width: 100%;
     margin: 0;
+  }
+
+  .topbar__restart {
+    margin-left: auto;
   }
 
   main {

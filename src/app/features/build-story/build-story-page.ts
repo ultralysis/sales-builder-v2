@@ -7,7 +7,6 @@ import { ProjectContext } from '../../core/project/project-context';
 import { StoryFlow } from '../../flow/story-flow';
 import { formatWeekEnding } from '../find-uplift/format';
 import { BuildStoryState } from './build-story-state';
-import { CaptionEditor } from './caption-editor';
 import { clampToSlide, StickerEditor } from './sticker-editor';
 import { StickerImages, stickerDataUrl } from './stickers';
 import { DownloadSink } from './download-sink';
@@ -22,12 +21,18 @@ import { SlidePreview } from './slide-preview';
 import { activityKey, slideFacts } from './story-facts';
 
 /** Text limits of Step 3 (confirmed with the user on 2026-12-14). */
-export const LIMITS = { slideTitle: 60, headline: 90, actionText: 280, extraAnswer: 280, caption: 120 } as const;
+export const LIMITS = {
+  slideTitle: 60,
+  headline: 90,
+  actionText: 280,
+  extraAnswer: 280,
+  caption: 120,
+} as const;
 
 /** Step 3: turn the activity week into a one-page success-story slide. */
 @Component({
   selector: 'sb-build-story-page',
-  imports: [CaptionEditor, FeedbackForm, PhotoEditor, RouterLink, SlidePreview, StickerEditor],
+  imports: [FeedbackForm, PhotoEditor, RouterLink, SlidePreview, StickerEditor],
   templateUrl: './build-story-page.html',
   styleUrl: './build-story-page.scss',
 })
@@ -42,10 +47,15 @@ export class BuildStoryPage {
 
   protected readonly limits = LIMITS;
   protected readonly layouts: { id: Layout; label: string }[] = [
-    { id: 'photo', label: 'Photo' },
-    { id: 'sales', label: 'Sales' },
-    { id: 'simple', label: 'Simple' },
+    { id: 'photo', label: 'Photo-led' },
+    { id: 'sales', label: 'Sales-led' },
+    { id: 'simple', label: 'Simple win' },
   ];
+  protected readonly layoutLabel = computed(
+    () => this.layouts.find((l) => l.id === this.inputs().layout)?.label ?? '',
+  );
+  /** The slide title is edited in place, opened with the pencil. */
+  protected readonly editingTitle = signal(false);
 
   protected readonly inputs = this.state.inputs;
   protected readonly presets = PRESETS;
@@ -56,7 +66,9 @@ export class BuildStoryPage {
   protected readonly facts = computed(() => {
     const store = this.flow.store();
     const activity = this.flow.activity();
-    return store && activity ? slideFacts(store, activity, this.project.config()?.currencySign ?? '') : null;
+    return store && activity
+      ? slideFacts(store, activity, this.project.config()?.currencySign ?? '')
+      : null;
   });
 
   protected readonly slide = computed(() => {
@@ -69,7 +81,13 @@ export class BuildStoryPage {
     const photo = this.state.photo();
     const frame = this.slide()?.photo;
     if (!photo || !frame) return null;
-    return renderPhoto(photo, frame.w / frame.h, this.state.framing(), () => this.document.createElement('canvas'), this.state.adjustments());
+    return renderPhoto(
+      photo,
+      frame.w / frame.h,
+      this.state.framing(),
+      () => this.document.createElement('canvas'),
+      this.state.adjustments(),
+    );
   });
 
   protected readonly images = computed<SlideImages>(() => {
@@ -107,12 +125,16 @@ export class BuildStoryPage {
   }
 
   protected onText(field: 'slideTitle' | 'actionText' | 'headline', event: Event): void {
-    this.state.update({ [field]: (event.target as HTMLInputElement | HTMLTextAreaElement).value } as Partial<StoryInputs>);
+    this.state.update({
+      [field]: (event.target as HTMLInputElement | HTMLTextAreaElement).value,
+    } as Partial<StoryInputs>);
   }
 
   protected moveSticker(move: { id: string; x: number; y: number }): void {
     this.state.update({
-      stickers: this.inputs().stickers.map((s) => (s.id === move.id ? clampToSlide({ ...s, x: move.x, y: move.y }) : s)),
+      stickers: this.inputs().stickers.map((s) =>
+        s.id === move.id ? clampToSlide({ ...s, x: move.x, y: move.y }) : s,
+      ),
     });
   }
 
@@ -146,7 +168,13 @@ export class BuildStoryPage {
   private afterPhotoData(): string | null {
     const after = this.state.afterPhoto();
     if (!after || !this.preset().afterPhoto) return null;
-    return renderPhoto(after, 1190 / 700, CENTRED, () => this.document.createElement('canvas')).toDataURL('image/jpeg', 0.9);
+    return renderPhoto(after, 1190 / 700, CENTRED, () =>
+      this.document.createElement('canvas'),
+    ).toDataURL('image/jpeg', 0.9);
+  }
+
+  protected toggleShowCustomer(event: Event): void {
+    this.state.update({ showCustomer: (event.target as HTMLInputElement).checked });
   }
 
   protected resetTitle(): void {
@@ -163,8 +191,12 @@ export class BuildStoryPage {
     const slide = this.slide();
     if (!slide || !this.readyToDownload()) return;
     try {
-      exportPng(slide, this.images(), () => this.document.createElement('canvas'), this.fileName('png'), (url, name) =>
-        this.sink.downloadUrl(url, name),
+      exportPng(
+        slide,
+        this.images(),
+        () => this.document.createElement('canvas'),
+        this.fileName('png'),
+        (url, name) => this.sink.downloadUrl(url, name),
       );
     } catch {
       this.downloadError.set('The slide could not be drawn on this browser.');
@@ -185,12 +217,19 @@ export class BuildStoryPage {
         afterPhoto: this.afterPhotoData(),
         stickers: { smiley: stickerDataUrl('smiley'), tree: stickerDataUrl('tree') },
       };
-      const blob = await writePptxBlob(slide, images, images.afterPhoto ? 'After shelf reset' : null);
+      const blob = await writePptxBlob(
+        slide,
+        images,
+        images.afterPhoto ? 'After shelf reset' : null,
+      );
       const fileName = this.fileName('pptx');
       this.sink.downloadBlob(blob, fileName);
       const old = this.state.pptxReady();
       if (old?.url) URL.revokeObjectURL(old.url);
-      this.state.pptxReady.set({ url: typeof URL.createObjectURL === 'function' ? URL.createObjectURL(blob) : '', fileName });
+      this.state.pptxReady.set({
+        url: typeof URL.createObjectURL === 'function' ? URL.createObjectURL(blob) : '',
+        fileName,
+      });
       this.afterDownload('pptx');
     } catch {
       this.downloadError.set('The PowerPoint could not be written. Please try again.');
@@ -217,7 +256,9 @@ export class BuildStoryPage {
 
   private afterDownload(kind: 'png' | 'pptx'): void {
     this.flow.markStoryDownloaded();
-    this.state.downloads.update((downloads) => (downloads.includes(kind) ? downloads : [...downloads, kind].sort()));
+    this.state.downloads.update((downloads) =>
+      downloads.includes(kind) ? downloads : [...downloads, kind].sort(),
+    );
     const story = this.storyToSave();
     if (!story) return;
     const revision = this.state.revision() + 1;
@@ -229,7 +270,14 @@ export class BuildStoryPage {
     this.state.lastSave.set({ story, revision });
     this.state.saveStatus.set('saving');
     try {
-      await firstValueFrom(this.client.saveStory(this.project.projectId() ?? '', story, this.state.storyId(), revision));
+      await firstValueFrom(
+        this.client.saveStory(
+          this.project.projectId() ?? '',
+          story,
+          this.state.storyId(),
+          revision,
+        ),
+      );
       this.state.saveStatus.set('saved');
     } catch {
       this.state.saveStatus.set('failed');
@@ -269,6 +317,11 @@ export class BuildStoryPage {
   private fileName(extension: string): string {
     const store = this.flow.store();
     const activity = this.flow.activity();
-    return slideFileName(store?.customer ?? '', store?.name ?? '', activity?.week.endDate ?? '', extension);
+    return slideFileName(
+      store?.customer ?? '',
+      store?.name ?? '',
+      activity?.week.endDate ?? '',
+      extension,
+    );
   }
 }
