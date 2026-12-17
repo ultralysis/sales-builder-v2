@@ -32,7 +32,7 @@ For work in progress, rebuild on every change instead:
 pnpm watch
 ```
 
-`project/` is ignored by git.
+`project/` is committed: after changing the app, run `pnpm build` and commit `project/` with the change, because the server serves exactly what is committed.
 The folder holds `app.html` and an `index.php` that serves it; `index.php` sends visitors without a project ID back to the portal.
 
 ## 2. Create the first v2 project
@@ -111,7 +111,7 @@ The proxy refuses live hosts.
 
 ## 8. Creating a v2 project on a server
 
-1. Deploy the build to `sales-builder-v2/project/` on the server.
+1. Clone this repo into the server's web root as `sales-builder-v2` (or `git pull` there to update); the committed `project/` folder is the app.
 2. In Admin Manager > Manage Master Projects, add a master project of type Sales Builder with URL `sales-builder-v2/project`.
 3. In Admin Manager > Manage Projects, add the project on that master, keep "Load latest" off, and give users access.
 4. In project-manager > Project Configuration, set the data source in Project Class Configuration (database, client ID, main table, time table, GIDs, and the sales value and units columns) and the store and territory tables in Filter Settings.

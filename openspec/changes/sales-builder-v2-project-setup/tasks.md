@@ -37,3 +37,7 @@
 
 - [ ] 6.1 Switch "load latest" on for the new project in Manage Projects and open it from the portal; verify the app shows "This link is incomplete" and the v2 settings page marks the link not ready, then switch it off again.
 - [ ] 6.2 Run `pnpm test`, `pnpm build`, the `tabappv2` PHPUnit suite and the project-manager PHPUnit suite; verify all pass with no warnings, and `openspec validate sales-builder-v2-project-setup --strict` reports the change valid.
+
+## 9. Build in git for deployment (2026-12-17)
+
+- [x] 9.1 Commit `project/` instead of ignoring it, so the staging server deploys by pulling the repo into `public_html/sales-builder-v2`; update the setup guide's build and server steps; verify `pnpm build` leaves a clean `git status` after committing and `project/` holds `app.html`, `index.php` and `config.xml`.

@@ -2,8 +2,6 @@
 
 # Compiled output
 /dist
-# Build served by Apache as the master project URL sales-builder-v2/project
-/project
 /tmp
 /out-tsc
 /bazel-out

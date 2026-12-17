@@ -52,7 +52,7 @@ Alternatives: a `pm_config` flag such as `is_sales_builder_v2` (rejected: a seco
 ### 2. Build into `sales-builder-v2/project/`
 `angular.json` sets `outputPath` to `{ "base": "project", "browser": "" }`, so the page, assets and the `public/` files (`index.php`, `config.xml`) land directly in `project/`.
 The page is written as `app.html` (`index.output`), so `index.php` is the folder's only directory index and runs the sign-in check on nginx (the local server) and Apache alike; the earlier `.htaccess` `DirectoryIndex` was removed because nginx ignores it.
-`/project` is added to `.gitignore`.
+`project/` is committed (since 2026-12-17), so a server deploys by pulling the repo; it was first ignored by git.
 `pnpm build` writes the production build there and `pnpm watch` rebuilds the development build there on every change.
 The local loop is then: `pnpm watch`, open the project from `http://ult.loc/secure/cpanel.php`, reload after changes.
 The session cookie belongs to `ult.loc`, so this loop is fully signed in and talks to the local comphp at `/comphp/index.php` with no proxy.
@@ -120,7 +120,7 @@ The page class, the seed SQL and the menu wiring are checked with requests and i
 - [The portal report list for some accounts comes from project groups, not `userprojectpermission`] → The apply step opens the portal as the developer account; if the project is missing there, the seed also adds the project to the account's project group, after asking the user.
 - [Two pages edit the same keys (General Settings and the v2 page)] → Both write the same `pm_config` row and the last save wins; on projects with response caching, a General Settings edit reaches v2 only after Flush Cache (Decision 4), which `docs/local-setup.md` states.
 - [Store data queries run against the ClickHouse cloud host] → Only read queries; the setup guide states which database the local comphp uses.
-- [`ng build` empties `project/` before writing] → The folder holds build output only, and it is ignored by git.
+- [`ng build` empties `project/` before writing] → The folder holds build output only; it is committed after each `pnpm build`, so the commit shows exactly what the server will serve.
 - [project-manager has uncommitted work on another branch] → The branch is created only after the user commits or stashes it; no command touches that change.
 
 - [A deleted legacy project (pid 801, master 270) already has the name "Ferrero Sales Builder V2"] → It does not appear in the portal, and the seed matches on name and master URL, so they never clash; `@project_name` changes the name if the overlap confuses people.
