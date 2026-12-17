@@ -177,8 +177,10 @@ describe('Step 1 territory', () => {
     const storage = new MemoryStorage();
     const { root, settle } = await openApp('/store', { storage });
     expect(byLabel<HTMLInputElement>(root, 'Territory code')?.value).toBe('');
-    expect(byLabel<HTMLInputElement>(root, 'Remember this territory on this tablet')?.checked).toBe(
-      false,
+    const remember = byLabel<HTMLInputElement>(root, 'Remember this territory');
+    expect(remember?.checked).toBe(false);
+    expect(textOf(remember?.closest('label'))).toBe(
+      'Remember this territory Only saved in this browser',
     );
 
     typeInto(byLabel(root, 'Territory code'), 'sw23020');
@@ -193,7 +195,7 @@ describe('Step 1 territory', () => {
 
     typeInto(byLabel(root, 'Territory code'), 'sw23020');
     await settle();
-    byLabel<HTMLInputElement>(root, 'Remember this territory on this tablet')?.click();
+    byLabel<HTMLInputElement>(root, 'Remember this territory')?.click();
     await settle();
     expect(storage.getItem(KEY_497)).toBe('SW23020');
 
@@ -208,9 +210,7 @@ describe('Step 1 territory', () => {
     const { root, client } = await openApp('/store', { storage });
 
     expect(byLabel<HTMLInputElement>(root, 'Territory code')?.value).toBe('');
-    expect(byLabel<HTMLInputElement>(root, 'Remember this territory on this tablet')?.checked).toBe(
-      true,
-    );
+    expect(byLabel<HTMLInputElement>(root, 'Remember this territory')?.checked).toBe(true);
     expect(textOf(buttonNamed(root, 'Recent on this tablet'))).toBe(
       'Recent on this tablet: SW23020',
     );
@@ -242,7 +242,7 @@ describe('Step 1 territory', () => {
     storage.setItem(KEY_497, 'SW23020');
     const { root, settle } = await openApp('/store', { storage });
 
-    byLabel<HTMLInputElement>(root, 'Remember this territory on this tablet')?.click();
+    byLabel<HTMLInputElement>(root, 'Remember this territory')?.click();
     await settle();
 
     expect(storage.getItem(KEY_497)).toBeNull();

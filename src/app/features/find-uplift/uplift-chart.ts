@@ -1,14 +1,35 @@
-import { Component, computed, ElementRef, input, output, signal, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ShownRange } from './find-uplift-state';
 
+/** The designed drawing width; narrower charts scale it down. */
 const WIDTH = 960;
 const HEIGHT = 360;
 const LEFT = 72;
 const RIGHT = 22;
 const TOP = 18;
 const BOTTOM = 48;
-const PLOT_WIDTH = WIDTH - LEFT - RIGHT;
 const PLOT_HEIGHT = HEIGHT - TOP - BOTTOM;
+/** How much larger than designed the chart's text may get on a wide chart. */
+const MAX_TEXT_SCALE = 1.1;
+
+/**
+ * The drawing width for a chart this many pixels wide: the designed width, or wider on wide charts
+ * so the drawing gains room instead of its text growing past MAX_TEXT_SCALE.
+ */
+export function chartWidth(pixels: number): number {
+  return Math.max(WIDTH, Math.round(pixels / MAX_TEXT_SCALE));
+}
 
 interface Point {
   index: number;
@@ -48,14 +69,28 @@ export class UpliftChart {
   private readonly dragFrom = signal<number | null>(null);
   private readonly dragTo = signal<number | null>(null);
 
-  protected readonly width = WIDTH;
+  /** The drawing width, following the chart's width on the page. */
+  protected readonly width = signal(WIDTH);
   protected readonly height = HEIGHT;
-  protected readonly plot = {
+  protected readonly plot = computed(() => ({
     left: LEFT,
-    right: WIDTH - RIGHT,
+    right: this.width() - RIGHT,
     top: TOP,
     bottom: TOP + PLOT_HEIGHT,
-  };
+  }));
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      if (typeof ResizeObserver === 'undefined') return;
+      const svg = this.svg().nativeElement;
+      const observer = new ResizeObserver(() =>
+        this.width.set(chartWidth(svg.getBoundingClientRect().width)),
+      );
+      observer.observe(svg);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
+  }
 
   protected readonly scale = computed(() => {
     const { start, end } = this.range();
@@ -68,11 +103,12 @@ export class UpliftChart {
     const series = this.series();
     const split = this.inspected();
     const span = Math.max(1, end - 1 - start);
+    const plotWidth = this.width() - LEFT - RIGHT;
     const points: Point[] = [];
     for (let index = start; index < end; index++) {
       points.push({
         index,
-        x: LEFT + ((index - start) / span) * PLOT_WIDTH,
+        x: LEFT + ((index - start) / span) * plotWidth,
         y: TOP + PLOT_HEIGHT - ((series[index] - min) / (max - min)) * PLOT_HEIGHT,
         after: split !== null && index >= split,
       });
@@ -118,7 +154,8 @@ export class UpliftChart {
     const points = this.points();
     return points.map((point, i) => {
       const left = i === 0 ? LEFT : (points[i - 1].x + point.x) / 2;
-      const right = i === points.length - 1 ? WIDTH - RIGHT : (point.x + points[i + 1].x) / 2;
+      const right =
+        i === points.length - 1 ? this.width() - RIGHT : (point.x + points[i + 1].x) / 2;
       return { index: point.index, x: left, width: Math.max(1, right - left) };
     });
   });
@@ -196,7 +233,7 @@ export class UpliftChart {
     const box = this.svg().nativeElement.getBoundingClientRect();
     const points = this.points();
     if (box.width > 0 && points.length > 0) {
-      const x = ((event.clientX - box.left) / box.width) * WIDTH;
+      const x = ((event.clientX - box.left) / box.width) * this.width();
       let nearest = points[0];
       for (const point of points)
         if (Math.abs(point.x - x) < Math.abs(nearest.x - x)) nearest = point;

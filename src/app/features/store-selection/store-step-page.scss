@@ -30,9 +30,11 @@
   color: var(--ink);
 }
 
+// As many cards per row as fit, each at least 280px: 4 at the prototype's 1460px, 3 on a tablet,
+// more on wide screens. The page size follows the cards per row (see StoreListWatcher).
 .store-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: 11px;
 }
 
@@ -53,18 +55,6 @@
   margin: 0;
   color: var(--muted);
   font-size: 13px;
-}
-
-@media (max-width: 1100px) {
-  .store-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 900px) {
-  .store-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 650px) {

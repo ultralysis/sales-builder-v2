@@ -48,7 +48,8 @@
   --radius-pill: 999px;
 
   // Sizes
-  --content-max: 1460px;
+  // 1460px as the prototype on ordinary screens; wider windows (or a zoomed-out browser) use 92% of the width.
+  --content-max: clamp(1460px, 92vw, 2400px);
   --control-height: 48px;
 
   // Type

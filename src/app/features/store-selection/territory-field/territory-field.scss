@@ -1,33 +1,74 @@
+// One grid for the three columns, so their parts line up row by row:
+// row 1 the labels, row 2 the field with the note and the checkbox centred beside it,
+// rows 3 and 4 the recent chip and the help under the field.
 .territory {
   display: grid;
   grid-template-columns: minmax(250px, 1.2fr) minmax(220px, 0.8fr) minmax(240px, 1fr);
-  gap: 14px;
+  column-gap: 20px;
   align-items: start;
 }
 
+.territory__code,
 .territory__find {
-  padding-top: 39px;
+  display: contents;
+}
 
-  p {
-    margin: 0;
+.territory__code {
+  > .sb-field-label {
+    grid-area: 1 / 1;
+  }
+
+  > .territory__control {
+    grid-area: 2 / 1;
+  }
+
+  > .territory__recent {
+    grid-area: 3 / 1;
+    justify-self: start;
+  }
+
+  > .sb-helper {
+    grid-area: 4 / 1;
   }
 }
 
-.territory__note {
-  margin-top: 6px !important;
-  color: var(--muted);
-  font-size: 13px;
+.territory__find-title {
+  grid-area: 1 / 2;
+  margin-top: 0;
 }
 
-// Decorative search glyph inside the field, before the dropdown arrow.
+.territory__note {
+  grid-area: 2 / 2;
+  align-self: center;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+// Decorative magnifier at the start of the field, drawn so it keeps its size in every font.
 .territory__search {
   position: absolute;
   top: 50%;
-  right: 40px;
-  color: var(--muted);
-  font-size: 16px;
-  transform: translateY(-50%);
+  left: 15px;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+  transform: translateY(-62%);
   pointer-events: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: -5px;
+    bottom: -5px;
+    width: 2px;
+    height: 7px;
+    border-radius: 1px;
+    background: var(--muted);
+    transform: rotate(-45deg);
+  }
 }
 
 .territory__recent {
@@ -48,6 +89,10 @@
   // Decorative "reuse" arrow, kept out of the button's accessible name.
   &::before {
     content: '\21B6';
+    font-family: 'Apple Symbols', 'Segoe UI Symbol', 'Noto Sans Symbols 2', sans-serif;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1;
   }
 
   &:hover {
@@ -65,7 +110,8 @@
 }
 
 .territory__input {
-  padding-right: 64px;
+  padding-right: 40px;
+  padding-left: 40px;
 
   &:not(:placeholder-shown) {
     text-transform: uppercase;
@@ -145,14 +191,15 @@
 
 .territory__remember {
   display: flex;
+  grid-area: 2 / 3;
+  align-self: center;
   align-items: center;
   gap: 10px;
-  min-height: var(--control-height);
-  margin-top: 23px;
   font-size: 14px;
   cursor: pointer;
 
   input {
+    flex: none;
     width: 22px;
     height: 22px;
     margin: 0;
@@ -174,6 +221,10 @@
   .territory__find {
     display: none;
   }
+
+  .territory__remember {
+    grid-area: 2 / 2;
+  }
 }
 
 @media (max-width: 650px) {
@@ -181,9 +232,8 @@
     grid-template-columns: 1fr;
   }
 
-  .territory__remember,
-  .territory__find {
-    margin-top: 0;
-    padding-top: 0;
+  .territory__remember {
+    grid-area: 5 / 1;
+    margin-top: 12px;
   }
 }

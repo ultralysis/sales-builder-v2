@@ -11,7 +11,7 @@ export class StoreStepState {
   readonly territoryText = signal('');
   /** The code remembered on this tablet for the project, offered as the "Recent on this tablet" chip. */
   readonly recentCode = signal<string | null>(null);
-  /** Remember the territory on this tablet: off until the user turns it on, or a code is remembered. */
+  /** Remember the territory in this browser: off until the user turns it on, or a code is remembered. */
   readonly remember = signal(false);
   readonly searchText = signal('');
   /** The search text after the user paused typing (search mode). */

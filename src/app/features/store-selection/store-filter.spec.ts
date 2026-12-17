@@ -6,7 +6,10 @@ const names = (stores: { name: string }[]) => stores.map((s) => s.name);
 
 describe('filterStores', () => {
   it('matches the text anywhere in the customer name, store name or store number, in any case', () => {
-    expect(names(filterStores(STORES, 'swan', null))).toEqual(['Swansea City', 'Swansea Pontardulais Road']);
+    expect(names(filterStores(STORES, 'swan', null))).toEqual([
+      'Swansea City',
+      'Swansea Pontardulais Road',
+    ]);
     expect(names(filterStores(STORES, 'TESCO', null))).toEqual([
       'Birmingham New Street',
       'Carmarthen Extra',

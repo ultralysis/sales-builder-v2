@@ -4,7 +4,8 @@
 
 .story {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+  // The slide takes any extra width; the editor stays at a readable width.
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 42%, 560px);
   gap: 18px;
   align-items: start;
 }

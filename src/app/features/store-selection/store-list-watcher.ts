@@ -34,6 +34,8 @@ export class StoreListWatcher {
 function columnsOf(grid: HTMLElement, view: Window | null): number {
   const template = view?.getComputedStyle(grid).gridTemplateColumns ?? '';
   // A laid-out grid reports one length per column, for example "240px 240px 240px 240px".
-  const count = template.split(/\s+/).filter((part) => /^\d/.test(part)).length;
-  return count > 0 ? count : DEFAULT_COLUMNS;
+  // Anything else, such as the declared "repeat(4, minmax(0, 1fr))" where nothing is laid out, says nothing.
+  const parts = template.trim().split(/\s+/);
+  const laidOut = parts.length > 0 && parts.every((part) => /^\d+(\.\d+)?px$/.test(part));
+  return laidOut ? parts.length : DEFAULT_COLUMNS;
 }

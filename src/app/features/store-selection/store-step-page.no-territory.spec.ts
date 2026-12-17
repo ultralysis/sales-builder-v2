@@ -12,7 +12,7 @@ describe('Step 1 for a project without territory', () => {
     const { root } = await openApp('/store', { client });
 
     expect(byLabel(root, 'Territory code')).toBeNull();
-    expect(byLabel(root, 'Remember this territory on this tablet')).toBeNull();
+    expect(byLabel(root, 'Remember this territory')).toBeNull();
     expect(client.territoryCalls).toEqual([]);
     expect(client.storeCalls).toEqual([{ projectId: 'P497', query: {} }]);
     expect(root.querySelectorAll('[data-testid="store-card"]').length).toBe(6);

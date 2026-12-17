@@ -72,6 +72,20 @@ The top bar SHALL show the Ultralysis logo, the title "Build your store story" w
 - **WHEN** the user is on Step 3 and chooses "Start again"
 - **THEN** Step 1 is shown with no store chosen, and "Find uplift" and "Build story" cannot be activated
 
+### Requirement: The page uses the width of wide screens
+The page content SHALL be 1460 px wide at most on ordinary screens, and on wider windows, including a zoomed-out browser, SHALL grow to 92% of the window, up to 2400 px.
+Step 1 SHALL fit as many store cards per row as the width allows, each at least 280 px wide.
+Step 3 SHALL give the extra width to the slide, keeping the editor at most 560 px wide.
+The Step 2 chart SHALL use the extra width for drawing room, with its text at most 1.1 times its designed size.
+
+#### Scenario: Zoomed out on a large screen
+- **WHEN** the window is 2560 px wide in CSS pixels
+- **THEN** the content is about 2355 px wide and Step 1 shows 7 store cards per row
+
+#### Scenario: Tablet
+- **WHEN** the window is 1024 px wide
+- **THEN** Step 1 shows 3 store cards per row, as before
+
 ### Requirement: The shell meets accessibility minimums
 The app shell and every step SHALL pass automated axe checks and meet WCAG 2.2 AA, including visible focus, colour contrast, and keyboard operation of every control.
 When the step changes, focus SHALL move to the new step's main heading.

@@ -2,7 +2,7 @@
   <div class="territory__code">
     <label class="sb-field-label" for="territory-code">Territory code</label>
     <div class="territory__control">
-      <span class="territory__search" aria-hidden="true">&#8981;</span>
+      <span class="territory__search" aria-hidden="true"></span>
       <input
         id="territory-code"
         class="sb-input territory__input"
@@ -66,13 +66,13 @@
     </div>
   </div>
   <div class="territory__find">
-    <p class="sb-field-label">Find stores</p>
+    <p class="sb-field-label territory__find-title">Find stores</p>
     <p class="territory__note">All customers and stores in the territory appear together below.</p>
   </div>
   <label class="territory__remember">
     <input type="checkbox" [checked]="remember()" (change)="onRememberChange($event)" />
     <span>
-      Remember this territory on this tablet
+      Remember this territory
       <small>Only saved in this browser</small>
     </span>
   </label>

@@ -265,7 +265,7 @@ The TDD skill requires these seams to be confirmed with the user before the firs
 
 ### Store list pages
 
-Step 1 shows the store cards in pages of 8 grid rows, so a territory of hundreds of stores opens quickly on a tablet and the user can move through it with a pager (Previous, page numbers, Next).
+Step 1 shows the store cards in pages of 5 grid rows (8 until 2026-12-17), so a territory of hundreds of stores opens quickly on a tablet and the user can move through it with a pager (Previous, page numbers, Next).
 This replaced an earlier "Load more" and load-on-scroll design at the user's request on 2026-12-15.
 A page is 8 times the number of cards per row, read from the grid's computed `grid-template-columns` by a `ResizeObserver`, so it follows the 4, 3, 2 and 1 column breakpoints without repeating them in TypeScript.
 The watcher sits behind a `StoreListWatcher` service (`watch(grid, { columns })`, returning a stop function), so the page tests replace it with a fake that sets the column count by hand.

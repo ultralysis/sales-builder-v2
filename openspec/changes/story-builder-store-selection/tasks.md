@@ -87,3 +87,11 @@
 - [x] 12.2 Show the logo image on the store card, falling back to the name badge when there is no logo or the image fails to load; verify by Step 1 page tests and the axe check.
 - [ ] 12.3 Check Step 1 in the browser for project 2132; verify the Co-op logo on the cards and the badge for customers without a file.
 
+## 13. Shorter remember option (2026-12-17)
+
+- [x] 13.1 Rename the option to "Remember this territory", keeping its note "Only saved in this browser", test-first; verify the Step 1 page tests.
+- [x] 13.2 Make a store page 5 grid rows instead of 8 (20 cards at 4 per row, 10 at 2 per row), test-first; verify the page tests in `store-step-page.pages.spec.ts`.
+
+## 14. Wide screens (2026-12-17)
+
+- [x] 14.1 Let the content grow on wide windows (`clamp(1460px, 92vw, 2400px)`), size the store grid by space (cards at least 280 px), cap the Step 3 editor at 560 px, and draw the Step 2 chart at its real width (text at most 1.1 times its designed size, unit-tested in `uplift-chart.width.spec.ts`); verify in Chrome at 2560, 1460, 1024 and 600 px wide, and run the page tests and the axe checks.

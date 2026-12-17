@@ -2,7 +2,15 @@ import { of, Subject, throwError } from 'rxjs';
 import { ApiFailure } from '../../core/api/api-error';
 import { StoresResult } from '../../core/api/tabapp-v2.types';
 import { FakeTabappV2Client } from '../../../testing/fake-tabapp-v2-client';
-import { buttonNamed, byLabel, choose, openApp, resetLocation, textOf, typeInto } from '../../../testing/open-app';
+import {
+  buttonNamed,
+  byLabel,
+  choose,
+  openApp,
+  resetLocation,
+  textOf,
+  typeInto,
+} from '../../../testing/open-app';
 import { CUSTOMERS, RDM_STORES, SEARCH_CONFIG } from '../../../testing/sample-data';
 
 function searchClient() {
@@ -22,7 +30,9 @@ function storeArea(root: HTMLElement) {
 }
 
 function names(root: HTMLElement) {
-  return [...root.querySelectorAll('[data-testid="store-card"] [data-testid="store-name"]')].map((n) => textOf(n));
+  return [...root.querySelectorAll('[data-testid="store-card"] [data-testid="store-name"]')].map(
+    (n) => textOf(n),
+  );
 }
 
 /** Types on fake timers and lets the given time pass. Call finish() to let the app settle afterwards. */
@@ -39,7 +49,12 @@ async function finish(settle: () => Promise<void>) {
   await settle();
 }
 
-async function typeAndWait(root: HTMLElement, settle: () => Promise<void>, text: string, ms: number) {
+async function typeAndWait(
+  root: HTMLElement,
+  settle: () => Promise<void>,
+  text: string,
+  ms: number,
+) {
   await typeAndPause(root, text, ms);
   await finish(settle);
 }
@@ -89,7 +104,9 @@ describe('Step 1 in search mode', () => {
   it('offers all project customers and sends the chosen one with the search', async () => {
     const client = searchClient();
     const { root, settle } = await openApp('/store', { client });
-    const options = [...(byLabel<HTMLSelectElement>(root, 'Customer')?.options ?? [])].map((o) => o.text.trim());
+    const options = [...(byLabel<HTMLSelectElement>(root, 'Customer')?.options ?? [])].map((o) =>
+      o.text.trim(),
+    );
     expect(options).toEqual(['All customers', 'Asda', "Sainsbury's", 'Tesco']);
 
     choose(byLabel(root, 'Customer'), 'Tesco');
@@ -104,7 +121,11 @@ describe('Step 1 in search mode', () => {
     client.onStores = (_id, query) =>
       query.q === 'swa'
         ? slow
-        : of({ stores: RDM_STORES.filter((s) => s.name.startsWith('Swansea')), customers: CUSTOMERS, truncated: false });
+        : of({
+            stores: RDM_STORES.filter((s) => s.name.startsWith('Swansea')),
+            customers: CUSTOMERS,
+            truncated: false,
+          });
     const { root, settle } = await openApp('/store', { client });
 
     // The search for "swa" starts and is still running when the user types more.
@@ -127,14 +148,20 @@ describe('Step 1 in search mode', () => {
     client.onStores = () =>
       throwError(
         () =>
-          new ApiFailure({ kind: 'validation', message: 'The text contains words that cannot be searched.', param: 'q' }),
+          new ApiFailure({
+            kind: 'validation',
+            message: 'The text contains words that cannot be searched.',
+            param: 'q',
+          }),
       );
     const { root, settle } = await openApp('/store', { client });
 
     await typeAndWait(root, settle, 'stoke or trent', 300);
 
     expect(storeArea(root)).toContain('The text contains words that cannot be searched.');
-    expect(buttonNamed(root.querySelector('[data-testid="store-area"]') as HTMLElement, 'Try again')).toBeNull();
+    expect(
+      buttonNamed(root.querySelector('[data-testid="store-area"]') as HTMLElement, 'Try again'),
+    ).toBeNull();
     expect(byLabel<HTMLInputElement>(root, 'Search stores')?.value).toBe('stoke or trent');
   });
 });

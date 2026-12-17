@@ -9,7 +9,7 @@
   <svg
     #svg
     class="chart"
-    [attr.viewBox]="'0 0 ' + width + ' ' + height"
+    [attr.viewBox]="'0 0 ' + width() + ' ' + height"
     aria-hidden="true"
     (pointerleave)="cancelDrag()"
     (pointercancel)="cancelDrag()"
@@ -17,12 +17,12 @@
     @for (line of gridLines(); track $index) {
       <line
         class="chart__grid"
-        [attr.x1]="plot.left"
-        [attr.x2]="plot.right"
+        [attr.x1]="plot().left"
+        [attr.x2]="plot().right"
         [attr.y1]="line.y"
         [attr.y2]="line.y"
       />
-      <text class="chart__axis" [attr.x]="plot.left - 9" [attr.y]="line.y + 4" text-anchor="end">
+      <text class="chart__axis" [attr.x]="plot().left - 9" [attr.y]="line.y + 4" text-anchor="end">
         {{ line.label }}
       </text>
     }
@@ -42,8 +42,8 @@
         class="chart__marker"
         [attr.x1]="week.x"
         [attr.x2]="week.x"
-        [attr.y1]="plot.top"
-        [attr.y2]="plot.bottom"
+        [attr.y1]="plot().top"
+        [attr.y2]="plot().bottom"
       />
     }
     <path class="chart__line" [attr.d]="beforePath()" />
@@ -64,9 +64,9 @@
       <rect
         class="chart__drag"
         [attr.x]="band.x"
-        [attr.y]="plot.top"
+        [attr.y]="plot().top"
         [attr.width]="band.width"
-        [attr.height]="plot.bottom - plot.top"
+        [attr.height]="plot().bottom - plot().top"
       />
     }
     @for (column of columns(); track column.index) {
@@ -75,9 +75,9 @@
         data-testid="chart-hit"
         [attr.data-index]="column.index"
         [attr.x]="column.x"
-        [attr.y]="plot.top"
+        [attr.y]="plot().top"
         [attr.width]="column.width"
-        [attr.height]="plot.bottom - plot.top"
+        [attr.height]="plot().bottom - plot().top"
         (pointerdown)="onPointerDown($event)"
         (pointermove)="onPointerMove($event)"
         (pointerup)="onPointerUp($event)"

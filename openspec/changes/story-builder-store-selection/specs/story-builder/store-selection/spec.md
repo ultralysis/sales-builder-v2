@@ -83,7 +83,7 @@ Stores SHALL be listed only for a code that exactly matches one of the project's
 - **THEN** the store area says no territory matches that code, and lists no stores
 
 ### Requirement: Territory is remembered on the tablet
-Step 1 SHALL offer a "Remember this territory on this tablet" option, off by default, and the territory field SHALL always start empty.
+Step 1 SHALL offer a "Remember this territory" option (noting it is only saved in this browser), off by default, and the territory field SHALL always start empty.
 While the option is on, the last matched territory code SHALL be stored in the browser for that project only.
 When a code is stored for the project, Step 1 SHALL show it under the field as a "Recent on this tablet: <code>" chip, with the option shown on; choosing the chip SHALL put the code in the field and list its stores.
 Turning the option off SHALL remove the stored code for that project and its chip.
@@ -141,30 +141,30 @@ Both filters SHALL apply together.
 - **WHEN** the filters leave no stores
 - **THEN** the store area says no stores match and suggests clearing the search
 
-### Requirement: Long store lists are shown in pages of 8 rows
-Step 1 SHALL show the store cards in pages of 8 grid rows, counted in the number of cards per row at the current width (32 cards at 4 per row, 16 at 2 per row).
+### Requirement: Long store lists are shown in pages of 5 rows
+Step 1 SHALL show the store cards in pages of 5 grid rows, counted in the number of cards per row at the current width (20 cards at 4 per row, 10 at 2 per row).
 When the stores do not fit on one page, Step 1 SHALL show a pager under the grid with "Previous", the page numbers and "Next", mark the current page, and disable "Previous" on the first page and "Next" on the last.
 With more than 7 pages, the pager SHALL show the first page, the last page and the pages next to the current one, with a gap mark in between.
-Step 1 SHALL say which stores are shown, for example "Showing 33-64 of 120 stores", and announce it when the page changes.
+Step 1 SHALL say which stores are shown, for example "Showing 21-40 of 120 stores", and announce it when the page changes.
 Changing the page SHALL bring the top of the store grid into view.
 The list SHALL go back to its first page when the territory, the search text or the customer filter changes.
 When the cards per row change, the page SHALL be the one holding the first store shown before.
 When Step 1 opens with a store selected, it SHALL show the page holding that store.
 
-#### Scenario: More than 8 rows of stores
+#### Scenario: More than 5 rows of stores
 - **WHEN** the territory has 120 stores and the grid shows 4 cards per row
-- **THEN** stores 1 to 32 are shown, with "Showing 1-32 of 120 stores", pages 1 to 4 with page 1 current, and "Previous" disabled
+- **THEN** stores 1 to 20 are shown, with "Showing 1-20 of 120 stores", pages 1 to 6 with page 1 current, and "Previous" disabled
 
 #### Scenario: Next page
 - **WHEN** the user presses "Next"
-- **THEN** stores 33 to 64 are shown, the count says "Showing 33-64 of 120 stores", and page 2 is current
+- **THEN** stores 21 to 40 are shown, the count says "Showing 21-40 of 120 stores", and page 2 is current
 
 #### Scenario: Choosing a page number
-- **WHEN** the user presses page 4
-- **THEN** stores 97 to 120 are shown and "Next" is disabled
+- **WHEN** the territory has 110 stores and the user presses page 6
+- **THEN** stores 101 to 110 are shown and "Next" is disabled
 
 #### Scenario: Stores fit on one page
-- **WHEN** the stores fit in 8 rows
+- **WHEN** the stores fit in 5 rows
 - **THEN** no pager is shown
 
 #### Scenario: Many pages
@@ -173,7 +173,7 @@ When Step 1 opens with a store selected, it SHALL show the page holding that sto
 
 #### Scenario: Narrow screen
 - **WHEN** the grid shows 2 cards per row
-- **THEN** each page holds 16 store cards
+- **THEN** each page holds 10 store cards
 
 #### Scenario: Filters change
 - **WHEN** the user is on a later page and changes the search text, the customer filter or the territory

@@ -30,8 +30,8 @@ import { matchTerritory, suggestTerritories } from './territory-match';
 /** Pause after typing before a search-mode request is made. */
 export const SEARCH_DEBOUNCE_MS = 300;
 
-/** Grid rows of store cards on one page (confirmed with the user on 2026-12-15). */
-export const ROWS_PER_PAGE = 8;
+/** Grid rows of store cards on one page (5 since 2026-12-17; 8 before). */
+export const ROWS_PER_PAGE = 5;
 
 /** Step 1: find the store where the uplift was spotted. */
 @Component({
