@@ -41,3 +41,6 @@
 - [x] 7.2 Restyle Step 3 as the prototype: the slide in its grey shell beside the "Tell the story" panel, tabs, bordered blocks for preset (with its hint), layout pictures "Photo-led / Sales-led / Simple win", "WHAT HAPPENED IN STORE" with edit and reset icons, "Edit headline (optional)" that opens, slide options, then "Back to chart" and "Download slide PNG" with "Download PowerPoint"; verify the page tests and the axe check.
 - [x] 7.3 Finish the prototype look of Step 3 (screenshot of 2026-12-15): the "Adjust your photo" panel (Improve the photo pop-up, Reset photo, Done with photo and "Photo ready ✓", zoom value, the caption inside with the placement button and the colour pop-up), sticker picture buttons, and the slide drawn on the off-white page with the green title, the "STORE PHOTO" frame and the bright green change card, in the PNG and the PowerPoint; verify page tests, slide and PowerPoint tests, and the axe check.
 
+## 8. Whole photo at 1x (2026-12-17)
+
+- [x] 8.1 Fit the whole photo in its frame at 1x on the frame colour, as the prototype, with zoom enlarging it to fill and crop and pan working only where it overflows, in the slide, PNG and PowerPoint; test-first in `photo.spec.ts`; verify in Chrome with a portrait photo.

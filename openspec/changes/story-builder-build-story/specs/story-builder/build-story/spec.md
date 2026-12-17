@@ -34,14 +34,19 @@ Shelf Reset SHALL require the before photo before downloading, and SHALL offer a
 - **THEN** nothing is downloaded, the page says the before photo is required, and focus moves to the photo field
 
 ### Requirement: The user adds and adjusts a photo
-Step 3 SHALL accept one store photo chosen from the tablet, shown on the slide in the layout's photo frame, cropped to fill it.
+Step 3 SHALL accept one store photo chosen from the tablet, shown on the slide in the layout's photo frame.
+At 1x the whole photo SHALL show, centred in the frame on the frame colour, as in the prototype; zooming in SHALL enlarge it until it fills the frame and then crop its edges.
 Once a photo is chosen, Step 3 SHALL show an "Adjust your photo" panel, as in the prototype, holding the zoom with its value (for example "1×"), the framing preview, and the photo caption.
-The user SHALL be able to zoom from 1x to 3x and pan the photo within the frame by dragging or with the arrow keys.
+The user SHALL be able to zoom from 1x to 3x and pan the photo by dragging or with the arrow keys, along each side where it is larger than the frame; where it is smaller, it stays centred.
 A button in the panel's header SHALL open an "Improve the photo" pop-up where the user adjusts brightness, contrast and colour and uses "Auto improve".
 A "Reset photo" button in the header SHALL reset the framing and the adjustments together.
 "Done with photo" SHALL lock the framing and the adjustments until the user chooses "Edit photo", and the panel SHALL then say "Photo ready ✓".
 A file that is not an image, or larger than 15 MB, SHALL be refused with a message, and the slide SHALL keep its previous photo.
 The photo SHALL stay on the tablet and SHALL NOT be sent to the server.
+
+#### Scenario: A portrait photo
+- **WHEN** the user chooses a portrait photo for the landscape frame
+- **THEN** the slide shows the whole photo, top to bottom, centred in the frame
 
 #### Scenario: Zoom and pan
 - **WHEN** the user zooms to 2x and pans right

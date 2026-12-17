@@ -34,7 +34,7 @@ Alternative: put the canvas PNG into the PowerPoint as one picture (rejected: no
 
 ### 2. Photo editing in canvas, kept on the tablet
 `photo.ts` decodes the chosen file, downsizes it to at most 1600 px on its long side, and applies brightness, contrast and colour (saturation) per pixel, with "Auto improve" as the prototype's tone curve.
-Crop is pure maths (`cropFor(frameAspect, imageSize, zoom 1 to 3, pan -1 to 1)`) shared by both renderers; the PowerPoint gets the cropped, adjusted image as a data URL.
+Framing is pure maths (`placeIn(frame, imageSize, zoom 1 to 3, pan -1 to 1)`) shared by both renderers: at 1x the whole photo fits, centred on the frame colour, as in the prototype, and zooming in fills and crops; the PowerPoint gets the framed, adjusted image as a data URL.
 Files that are not images or exceed 15 MB are refused before decoding.
 Object URLs are revoked when the photo is replaced or Step 3 is left for another activity.
 

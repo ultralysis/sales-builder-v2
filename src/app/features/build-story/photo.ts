@@ -1,4 +1,5 @@
 import { DOCUMENT, inject, Service } from '@angular/core';
+import { COLORS } from './slide';
 
 /** Photos larger than this are refused before decoding (confirmed with the user on 2026-12-14). */
 export const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
@@ -79,33 +80,37 @@ export function adjustPixels(data: Uint8ClampedArray, a: Adjustments): Uint8Clam
 
 /** Why a file cannot be the photo, or null when it can. */
 export function checkPhotoFile(file: { type: string; size: number }): string | null {
-  if (!file.type.startsWith('image/')) return 'Choose an image file, such as a photo from your tablet.';
+  if (!file.type.startsWith('image/'))
+    return 'Choose an image file, such as a photo from your tablet.';
   if (file.size > MAX_PHOTO_BYTES) return 'The photo is larger than 15 MB. Choose a smaller photo.';
   return null;
 }
 
 /**
- * The part of the image drawn in a frame: the largest centred part with the frame's shape,
- * shrunk by the zoom and moved by the pan, never outside the image.
+ * Where the photo is drawn in its frame, in frame pixels, as in the prototype: at 1x the whole photo
+ * fits, centred; the zoom enlarges it from there. Along a side where it is larger than the frame, the
+ * pan moves it, -1 and 1 reaching the photo's edges; along a side where it is smaller, it stays centred.
  */
-export function cropFor(frameAspect: number, image: Size, zoom: number, panX: number, panY: number): Rect {
-  const z = clamp(zoom, MIN_ZOOM, MAX_ZOOM);
-  const imageAspect = image.width / image.height;
-  const fullWidth = imageAspect > frameAspect ? image.height * frameAspect : image.width;
-  const fullHeight = imageAspect > frameAspect ? image.height : image.width / frameAspect;
-  const width = Math.round(fullWidth / z);
-  const height = Math.round(fullHeight / z);
-  const slackX = (image.width - width) / 2;
-  const slackY = (image.height - height) / 2;
+export function placeIn(frame: Size, image: Size, zoom: number, panX: number, panY: number): Rect {
+  const scale =
+    Math.min(frame.width / image.width, frame.height / image.height) *
+    clamp(zoom, MIN_ZOOM, MAX_ZOOM);
+  const width = Math.round(image.width * scale);
+  const height = Math.round(image.height * scale);
+  const offset = (size: number, frameSize: number, pan: number) => {
+    const slack = size - frameSize;
+    // "+ 0" turns -0 into 0.
+    return Math.round(slack > 0 ? (-slack / 2) * (1 + clamp(pan, -1, 1)) : -slack / 2) + 0;
+  };
   return {
-    x: Math.round(slackX * (1 + clamp(panX, -1, 1))),
-    y: Math.round(slackY * (1 + clamp(panY, -1, 1))),
+    x: offset(width, frame.width, panX),
+    y: offset(height, frame.height, panY),
     width,
     height,
   };
 }
 
-/** Draws the framed, adjusted photo onto a canvas of the frame's shape, 1200 pixels wide. */
+/** Draws the framed, adjusted photo onto a canvas of the frame's shape, 1200 pixels wide, on the frame colour. */
 export function renderPhoto(
   photo: LoadedPhoto,
   frameAspect: number,
@@ -116,11 +121,13 @@ export function renderPhoto(
   const canvas = createCanvas();
   canvas.width = 1200;
   canvas.height = Math.round(1200 / frameAspect);
-  const crop = cropFor(frameAspect, photo, framing.zoom, framing.panX, framing.panY);
+  const place = placeIn(canvas, photo, framing.zoom, framing.panX, framing.panY);
   const context = canvas.getContext('2d');
   if (context) {
+    context.fillStyle = COLORS.photoFrame;
+    context.fillRect(0, 0, canvas.width, canvas.height);
     context.imageSmoothingQuality = 'high';
-    context.drawImage(photo.source, crop.x, crop.y, crop.width, crop.height, 0, 0, canvas.width, canvas.height);
+    context.drawImage(photo.source, place.x, place.y, place.width, place.height);
     if (!isNeutral(adjustments) && typeof context.getImageData === 'function') {
       const image = context.getImageData(0, 0, canvas.width, canvas.height);
       image.data.set(adjustPixels(image.data, adjustments));
