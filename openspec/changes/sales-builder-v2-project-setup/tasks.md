@@ -32,6 +32,7 @@
 - [ ] 5.6 Check the new page for accessibility in the browser (labels, keyboard use, focus, contrast); verify axe reports no violations for the page content.
 - [x] 5.7 Offer Time Filter Settings for Sales Builder projects (type 12) in `menuBuilt::assignSubMenus`; verify the sub-page list for type 12 includes it, types 3 and 5 still do not, and the page loads project 2132's `weekYear` configuration.
 - [x] 5.8 Add the "sales data" item to the setup check (week-and-year time filter, value and units columns; fix links to Time Filter Settings or Project Class Configuration), test-first; verify PHPUnit tests for ready, no time filter, a time filter without `weekYear`, and missing value or units, and that project 2132 reports it ready.
+- [x] 5.9 Redesign the settings page view (2026-12-18): Bootstrap 5 classes the stylesheet actually has, the label-and-control rows of Project Class Configuration, a one-line verdict above a setup check table with names, reasons and fix links in columns, setting names as small code under each label, help text under its control, the save result beside the Save button, and the read-only summaries in the same rows; verify in a browser preview with the project's stylesheets for a ready project, a not-ready project and a read-only user, at 1280px and 1920px, and with axe. (Checked 2026-12-18 in a preview page with the project's own stylesheets: axe reports only the shared green `btn-success` contrast, which every project-manager page uses.)
 
 ## 6. Final checks
 
