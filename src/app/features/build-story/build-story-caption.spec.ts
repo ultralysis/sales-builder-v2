@@ -49,46 +49,37 @@ describe('Step 3 caption', () => {
     expect(root.querySelector('[data-testid="photo-panel"] #caption-text')).not.toBeNull();
   });
 
-  it('shows the caption on the photo, at the bottom by default, within 120 characters', async () => {
+  it('shows the caption below the photo by default, within 120 characters', async () => {
     const { root, settle } = await openWithPhoto();
 
     typeInto(byLabel(root, 'Photo caption'), '40 cases ordered');
     await settle();
 
-    expect(slideText(root)).toContain(
-      'Photo caption, at the bottom of the photo: 40 cases ordered',
-    );
+    expect(slideText(root)).toContain('Photo caption, below the photo: 40 cases ordered');
     expect(byLabel<HTMLInputElement>(root, 'Photo caption')?.maxLength).toBe(120);
     expect(textOf(root.querySelector('[data-testid="caption-left"]'))).toContain(
       '104 characters left',
     );
-    expect(textOf(root.querySelector('[data-testid="caption-placement"]'))).toBe('Bottom on photo');
+    expect(textOf(root.querySelector('[data-testid="caption-placement"]'))).toBe('Below photo');
   });
 
-  it('moves the caption through top on photo, above and below the photo with the placement button', async () => {
+  it('moves the caption through bottom and top on photo, above and below with the placement button', async () => {
     const { root, settle } = await openWithPhoto();
     typeInto(byLabel(root, 'Photo caption'), '40 cases ordered');
     await settle();
-
-    placementButton(root)?.click();
-    await settle();
-    expect(slideText(root)).toContain('Photo caption, at the top of the photo: 40 cases ordered');
-    expect(textOf(root.querySelector('[data-testid="caption-placement"]'))).toBe('Top on photo');
-
-    placementButton(root)?.click();
-    await settle();
-    expect(slideText(root)).toContain('Photo caption, above the photo: 40 cases ordered');
-
-    placementButton(root)?.click();
-    await settle();
-    expect(slideText(root)).toContain('Photo caption, below the photo: 40 cases ordered');
     expect(textOf(placementButton(root))).toBe('Caption placement: below photo. Press to change.');
 
-    placementButton(root)?.click();
-    await settle();
-    expect(slideText(root)).toContain(
-      'Photo caption, at the bottom of the photo: 40 cases ordered',
-    );
+    for (const [where, label] of [
+      ['at the bottom of the photo', 'Bottom on photo'],
+      ['at the top of the photo', 'Top on photo'],
+      ['above the photo', 'Above photo'],
+      ['below the photo', 'Below photo'],
+    ]) {
+      placementButton(root)?.click();
+      await settle();
+      expect(slideText(root)).toContain(`Photo caption, ${where}: 40 cases ordered`);
+      expect(textOf(root.querySelector('[data-testid="caption-placement"]'))).toBe(label);
+    }
   });
 
   it('sets the caption background colour and transparency in the colour pop-up', async () => {
@@ -107,7 +98,7 @@ describe('Step 3 caption', () => {
     if (colour) colour.value = '#ffcc00';
     colour?.dispatchEvent(new Event('input', { bubbles: true }));
     const transparency = byLabel<HTMLInputElement>(root, 'Transparency');
-    expect(transparency?.value).toBe('8');
+    expect(transparency?.value).toBe('0');
     if (transparency) transparency.value = '40';
     transparency?.dispatchEvent(new Event('input', { bubbles: true }));
     await settle();

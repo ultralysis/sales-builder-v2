@@ -57,9 +57,12 @@ export class SlidePreview {
   readonly slide = input.required<SlideSpec>();
   readonly images = input.required<SlideImages>();
   readonly layout = input.required<string>();
-  readonly captionPlacement = input<CaptionPlacement>('bottom');
+  readonly captionPlacement = input<CaptionPlacement>('below');
   /** The photo's file name, or null without a photo. */
   readonly photoName = input<string | null>(null);
+
+  /** The product photo's file name, or null without one. */
+  readonly productName = input<string | null>(null);
 
   protected readonly width = SLIDE_WIDTH;
   protected readonly height = SLIDE_HEIGHT;
@@ -76,7 +79,9 @@ export class SlidePreview {
 
   protected readonly description = computed(() => {
     const slide = this.slide();
-    const texts = slide.texts.filter((t) => t.id !== 'footer').map((t) => t.lines.join(' '));
+    const texts = slide.texts
+      .filter((t) => t.id !== 'footer' && t.id !== 'pageNumber')
+      .map((t) => t.lines.join(' '));
     const footer = slide.texts.find((t) => t.id === 'footer');
     const cards = slide.cards.map((c) => `${sentence(c.label)} ${c.value}`);
     const kinds = slide.stickers.map((st) => (st.kind === 'smiley' ? 'smiley' : 'Christmas tree'));
@@ -86,7 +91,8 @@ export class SlidePreview {
       ? [`Photo caption, ${where}: ${slide.caption.lines.join(' ')}`]
       : [];
     const photo = this.photoName();
-    return `Slide preview. ${[...texts, ...cards, ...caption, photo ? `Photo: ${photo}` : 'No photo', ...stickers, ...(footer ? [`Footer: ${footer.lines.join(' ')}`] : [])].join('. ')}.`;
+    const product = this.productName();
+    return `Slide preview. ${[...texts, ...cards, ...caption, photo ? `Photo: ${photo}` : 'No photo', ...(product ? [`Product photo: ${product}`] : []), ...stickers, ...(slide.logo ? [`Customer logo: ${slide.logo.customer}`] : []), ...(footer ? [`Footer: ${footer.lines.join(' ')}`] : [])].join('. ')}.`;
   });
 
   constructor() {

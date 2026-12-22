@@ -28,10 +28,10 @@ describe('Step 3 build story', () => {
     );
     const slide = slideText(root);
     expect(slide).toContain('Asda Wolverhampton ASDA | All store sales');
-    expect(slide).toContain('5 Jun 2026 to 24 Jul 2026');
-    expect(slide).toContain('Sales change +54%');
-    expect(slide).toContain('Added value £232');
-    expect(slide).toContain('WHAT HAPPENED IN STORE');
+    expect(slide).toContain('5 Jun 2026 - 24 Jul 2026');
+    expect(slide).toContain('Sales uplift 54%');
+    expect(slide).toContain('Incremental value £232');
+    expect(slide).toContain('ACTION TAKEN');
   });
 
   it('sends an opening without an activity week to the furthest reachable step', async () => {
@@ -73,7 +73,7 @@ describe('Step 3 build story', () => {
 
   it('edits the slide title from the pencil and resets it to the default', async () => {
     const { root, settle } = await openStep3();
-    expect(textOf(root.querySelector('.title-line strong'))).toBe('WHAT HAPPENED IN STORE');
+    expect(textOf(root.querySelector('.title-line strong'))).toBe('ACTION TAKEN');
     expect(byLabel(root, 'Slide title')).toBeNull();
 
     buttonNamed(root, 'Edit slide title')?.click();
@@ -86,7 +86,7 @@ describe('Step 3 build story', () => {
 
     buttonNamed(root, 'Reset title')?.click();
     await settle();
-    expect(byLabel<HTMLInputElement>(root, 'Slide title')?.value).toBe('WHAT HAPPENED IN STORE');
+    expect(byLabel<HTMLInputElement>(root, 'Slide title')?.value).toBe('ACTION TAKEN');
   });
 
   it('keeps the story when the user goes back to the chart and returns', async () => {

@@ -19,6 +19,7 @@ import {
   NEUTRAL,
   PhotoLoader,
 } from './photo';
+import { PhotoShape, shapeOf } from './slide';
 
 const PAN_STEP = 0.1;
 
@@ -63,6 +64,12 @@ export class PhotoEditor {
     { key: 'colour', label: 'Colour', min: 0, max: 200 },
   ];
 
+  protected readonly shapes: { id: PhotoShape; label: string }[] = [
+    { id: 'portrait', label: 'Portrait' },
+    { id: 'square', label: 'Square' },
+    { id: 'landscape', label: 'Landscape' },
+  ];
+
   protected readonly minZoom = MIN_ZOOM;
   protected readonly maxZoom = MAX_ZOOM;
 
@@ -103,6 +110,7 @@ export class PhotoEditor {
       const photo = await this.loader.load(file);
       this.state.photo.set(photo);
       this.state.framing.set(CENTRED);
+      this.state.update({ photoShape: shapeOf(photo) });
       this.state.photoLocked.set(false);
       this.state.adjustments.set(NEUTRAL);
       this.state.photoError.set('');
@@ -129,6 +137,10 @@ export class PhotoEditor {
     } catch {
       this.afterError.set('This photo could not be opened. Choose another photo.');
     }
+  }
+
+  protected chooseShape(photoShape: PhotoShape): void {
+    this.state.update({ photoShape });
   }
 
   protected onZoom(event: Event): void {

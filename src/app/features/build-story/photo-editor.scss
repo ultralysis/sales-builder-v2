@@ -218,11 +218,73 @@
   }
 }
 
+// The three photo shapes, each with a small outline of its shape.
+.shapes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.shape {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  background: var(--page);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    border-color: var(--green-strong);
+    background: var(--green-tint);
+    box-shadow: inset 0 0 0 1px var(--green-strong);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.55;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+.shape__art {
+  border: 2px solid currentcolor;
+  border-radius: 2px;
+}
+
+.shape__art--portrait {
+  width: 15px;
+  height: 20px;
+}
+
+.shape__art--square {
+  width: 18px;
+  height: 18px;
+}
+
+.shape__art--landscape {
+  width: 20px;
+  height: 15px;
+}
+
 .panel__preview {
   display: block;
-  width: 100%;
-  max-width: 620px;
+  width: auto;
+  max-width: 100%;
   height: auto;
+  max-height: 420px;
   margin: 0 auto;
   border-radius: var(--radius-sm);
   background: var(--row);

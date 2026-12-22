@@ -1,4 +1,13 @@
-import { Component, computed, DOCUMENT, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  DOCUMENT,
+  effect,
+  inject,
+  resource,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { TabappV2Client } from '../../core/api/tabapp-v2-client';
@@ -11,10 +20,12 @@ import { clampToSlide, StickerEditor } from './sticker-editor';
 import { StickerImages, stickerDataUrl } from './stickers';
 import { DownloadSink } from './download-sink';
 import { FeedbackForm } from './feedback-form';
+import { LogoLoader } from './logo';
 import { preset, PresetId, PRESETS } from './presets';
 import { buildSlide, DEFAULT_ACTION_TITLE, Layout, slideFileName, StoryInputs } from './slide';
 import { CENTRED, renderPhoto } from './photo';
 import { PhotoEditor } from './photo-editor';
+import { ProductPhotoEditor } from './product-photo-editor';
 import { canvasMeasure, exportPng, SlideImages } from './slide-canvas';
 import { preloadPptx, PptxImages, writePptxBlob } from './slide-pptx';
 import { SlidePreview } from './slide-preview';
@@ -32,7 +43,7 @@ export const LIMITS = {
 /** Step 3: turn the activity week into a one-page success-story slide. */
 @Component({
   selector: 'sb-build-story-page',
-  imports: [FeedbackForm, PhotoEditor, RouterLink, SlidePreview, StickerEditor],
+  imports: [FeedbackForm, PhotoEditor, ProductPhotoEditor, RouterLink, SlidePreview, StickerEditor],
   templateUrl: './build-story-page.html',
   styleUrl: './build-story-page.scss',
 })
@@ -44,6 +55,12 @@ export class BuildStoryPage {
   private readonly client = inject(TabappV2Client);
   private readonly sink = inject(DownloadSink);
   private readonly stickerImages = inject(StickerImages);
+  private readonly logoLoader = inject(LogoLoader);
+  /** The customer's logo image; none while it loads or when the customer has none. */
+  private readonly logo = resource({
+    params: () => this.flow.store()?.customerLogo ?? undefined,
+    loader: ({ params }) => this.logoLoader.load(params),
+  });
 
   protected readonly limits = LIMITS;
   protected readonly layouts: { id: Layout; label: string }[] = [
@@ -93,7 +110,12 @@ export class BuildStoryPage {
   protected readonly images = computed<SlideImages>(() => {
     // Redrawn once the sticker drawings have loaded.
     this.stickerImages.loaded();
-    return { photo: this.framedPhoto(), stickers: { ...this.stickerImages.images } };
+    return {
+      photo: this.framedPhoto(),
+      logo: this.logo.value() ?? null,
+      product: this.state.productPhoto(),
+      stickers: { ...this.stickerImages.images },
+    };
   });
 
   protected readonly activityNote = computed(() => {
@@ -215,6 +237,8 @@ export class BuildStoryPage {
       const images: PptxImages = {
         photo: framed ? framed.toDataURL('image/jpeg', 0.9) : null,
         afterPhoto: this.afterPhotoData(),
+        logo: this.logo.value() ?? null,
+        product: this.state.productPhoto(),
         stickers: { smiley: stickerDataUrl('smiley'), tree: stickerDataUrl('tree') },
       };
       const blob = await writePptxBlob(

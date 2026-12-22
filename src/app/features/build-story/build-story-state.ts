@@ -1,6 +1,7 @@
 import { Service, signal } from '@angular/core';
 import { StorySave } from '../../core/api/tabapp-v2.types';
 import { Adjustments, CENTRED, Framing, LoadedPhoto, NEUTRAL } from './photo';
+import { LogoImage } from './logo';
 import { PresetId } from './presets';
 import { defaultInputs, StoryInputs } from './slide';
 import { newUuid } from '../../shared/ids/uuid';
@@ -38,6 +39,8 @@ export class BuildStoryState {
   readonly adjustments = signal<Adjustments>(NEUTRAL);
   /** Shelf Reset's after photo: a second PowerPoint slide, not on this slide. */
   readonly afterPhoto = signal<LoadedPhoto | null>(null);
+  /** The optional product photo at the bottom right of the slide. */
+  readonly productPhoto = signal<(LogoImage & { name: string }) | null>(null);
   readonly photoError = signal('');
   /** The last save sent, repeated as is by "Try again". */
   readonly lastSave = signal<{ story: StorySave; revision: number } | null>(null);
@@ -61,6 +64,7 @@ export class BuildStoryState {
     this.photoLocked.set(false);
     this.adjustments.set(NEUTRAL);
     this.afterPhoto.set(null);
+    this.productPhoto.set(null);
     this.photoError.set('');
     this.lastSave.set(null);
     this.pptxReady.set(null);

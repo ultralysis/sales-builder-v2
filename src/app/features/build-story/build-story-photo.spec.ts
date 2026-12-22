@@ -197,6 +197,26 @@ describe('Step 3 photo', () => {
     expect(buttonNamed(root, 'Auto improve')?.getAttribute('aria-pressed')).toBe('false');
   });
 
+  it("starts with the photo's own shape and changes it with the shape buttons", async () => {
+    const { root, settle } = await openStep3();
+    expect(buttonNamed(root, 'Portrait')).toBeFalsy();
+    chooseFile(byLabel(root, 'Store photo'), image('shelf.jpg'));
+    await settle();
+    const pressed = (name: string) => buttonNamed(root, name)?.getAttribute('aria-pressed');
+    expect([pressed('Portrait'), pressed('Square'), pressed('Landscape')]).toEqual([
+      'false',
+      'false',
+      'true',
+    ]);
+
+    buttonNamed(root, 'Portrait')?.click();
+    await settle();
+
+    expect([pressed('Portrait'), pressed('Landscape')]).toEqual(['true', 'false']);
+    const area = root.querySelector<HTMLCanvasElement>('canvas[data-testid="photo-area"]');
+    expect((area?.width ?? 0) / (area?.height ?? 1)).toBeCloseTo(3 / 4, 1);
+  });
+
   it('passes the axe checks with a photo', async () => {
     const { root, settle } = await openStep3();
     chooseFile(byLabel(root, 'Store photo'), image('shelf.jpg'));

@@ -44,3 +44,15 @@
 ## 8. Whole photo at 1x (2026-12-17)
 
 - [x] 8.1 Fit the whole photo in its frame at 1x on the frame colour, as the prototype, with zoom enlarging it to fill and crop and pan working only where it overflows, in the slide, PNG and PowerPoint; test-first in `photo.spec.ts`; verify in Chrome with a portrait photo.
+
+## 9. Client feedback (2026-12-22)
+
+- [x] 9.1 Show on the slide chart the weeks the Step 2 chart showed (window, zoom or all 52), with a value axis and week labels, in the preview, PNG and PowerPoint; test-first in the use-week, slide and PowerPoint specs.
+- [x] 9.2 Offer Portrait, Square and Landscape photo shapes, starting with the one nearest to the photo's own, on every layout; test-first in the slide and photo specs.
+- [x] 9.3 Show the customer's Step 1 logo with "Show customer logo", falling back to the customer's name, in the preview, PNG and PowerPoint; test-first in the options, canvas and PowerPoint specs.
+- [x] 9.4 Centre the caption text, and keep a caption above or below the photo inside the photo area; test-first in the slide, canvas and PowerPoint specs.
+- [x] 9.5 Lay out the Photo-led slide as the client's original: white photo card, "SALES UPLIFT" and "INCREMENTAL VALUE", "SALES MOVEMENT" with the before and during labels, and the averages bar; test-first in the slide spec.
+- [x] 9.6 Check each layout and photo shape in Chrome, then run `pnpm test`, `pnpm build` and `openspec validate story-builder-build-story`.
+- [x] 9.7 Match the Photo-led slide with the client's original in detail (positions, sizes, colours, wording, chart axis and colours, hanging caption, trimmed logo, page number); test-first in the slide, facts, logo, canvas and PowerPoint specs; compare in Chrome.
+- [x] 9.8 Overlap the photo's edge with a caption above or below it, with below as the default, centre the caption text in its height, and draw a point on every week of the chart; test-first in the slide, caption, canvas and PowerPoint specs; verify in Chrome.
+- [x] 9.9 Offer an optional product photo at the bottom right of the slide, with replace and remove, in the preview, PNG and PowerPoint; test-first in the product photo, canvas and PowerPoint specs and the axe check; verify in Chrome.

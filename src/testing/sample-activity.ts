@@ -13,6 +13,7 @@ export function sampleActivity(change: Partial<Activity> = {}): Activity {
     level: null,
     items: [],
     window: 4,
+    shown: { start: 26, end: 34 },
     title: 'All store sales',
     figures: figures(
       series.map((w) => w.value),

@@ -110,7 +110,7 @@ export function placeIn(frame: Size, image: Size, zoom: number, panX: number, pa
   };
 }
 
-/** Draws the framed, adjusted photo onto a canvas of the frame's shape, 1200 pixels wide, on the frame colour. */
+/** Draws the framed, adjusted photo onto a canvas of the frame's shape, 1200 pixels wide, on white. */
 export function renderPhoto(
   photo: LoadedPhoto,
   frameAspect: number,
@@ -124,7 +124,7 @@ export function renderPhoto(
   const place = placeIn(canvas, photo, framing.zoom, framing.panX, framing.panY);
   const context = canvas.getContext('2d');
   if (context) {
-    context.fillStyle = COLORS.photoFrame;
+    context.fillStyle = COLORS.page;
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.imageSmoothingQuality = 'high';
     context.drawImage(photo.source, place.x, place.y, place.width, place.height);

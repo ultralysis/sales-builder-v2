@@ -6,6 +6,8 @@ export class RecordingContext {
   readonly texts: string[] = [];
   /** The fill style each text was drawn in, by its text. */
   readonly textFills = new Map<string, string>();
+  /** Where each text was drawn and how it was aligned there, by its text. */
+  readonly textPlaces = new Map<string, { x: number; y: number; align: CanvasTextAlign }>();
   /** The fill style of each filled rectangle, in drawing order. */
   readonly rectFills: string[] = [];
   readonly calls: string[] = [];
@@ -20,8 +22,9 @@ export class RecordingContext {
   textBaseline: CanvasTextBaseline = 'alphabetic';
   imageSmoothingQuality: ImageSmoothingQuality = 'high';
 
-  fillText(text: string): void {
+  fillText(text: string, x = 0, y = 0): void {
     this.texts.push(text);
+    this.textPlaces.set(text, { x, y, align: this.textAlign });
     this.textFills.set(text, String(this.fillStyle));
   }
   measureText(text: string): TextMetrics {
@@ -35,12 +38,19 @@ export class RecordingContext {
     this.calls.push('fillRect');
     this.rectFills.push(String(this.fillStyle));
   }
+  /** All white, so trimming margins keeps the whole image. */
+  getImageData(_x: number, _y: number, width: number, height: number) {
+    return { data: new Uint8ClampedArray(width * height * 4).fill(255), width, height };
+  }
+  putImageData(): void {}
   strokeRect(): void {}
   beginPath(): void {}
   closePath(): void {}
   moveTo(): void {}
   lineTo(): void {}
-  arc(): void {}
+  arc(): void {
+    this.calls.push('arc');
+  }
   rect(): void {}
   roundRect(): void {}
   fill(): void {

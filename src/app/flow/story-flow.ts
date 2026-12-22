@@ -1,7 +1,7 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { Store, WeekSales } from '../core/api/tabapp-v2.types';
-import { Figures } from '../features/find-uplift/uplift';
+import { Figures, WeekRange } from '../features/find-uplift/uplift';
 
 export type StepId = 'store' | 'uplift' | 'story';
 
@@ -29,6 +29,8 @@ export interface Activity {
   items: readonly string[];
   /** Weeks each side, or null for every week each side. */
   window: number | null;
+  /** The weeks the Step 2 chart showed, from the first to just past the last. */
+  shown: WeekRange;
   /** The chart title, for example "NUTELLA + KINDER". */
   title: string;
   figures: Figures;

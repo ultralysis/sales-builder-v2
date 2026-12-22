@@ -52,14 +52,14 @@ describe('placeIn', () => {
 });
 
 describe('renderPhoto', () => {
-  it('draws the photo on the frame colour, so the frame shows around a photo of another shape', () => {
+  it('draws the photo on white, so the white card shows around a photo of another shape', () => {
     const canvas = new RecordingCanvas();
     const photo = { name: 'shelf.jpg', ...PORTRAIT, source: {} as CanvasImageSource };
 
     const framed = renderPhoto(photo, 1.7, CENTRED, () => canvas as unknown as HTMLCanvasElement);
 
     expect(framed.width).toBe(1200);
-    expect(canvas.context.rectFills[0]).toBe('#e6e2d4');
+    expect(canvas.context.rectFills[0]).toBe('#ffffff');
     expect(canvas.context.calls).toEqual(['fillRect', 'drawImage']);
   });
 });

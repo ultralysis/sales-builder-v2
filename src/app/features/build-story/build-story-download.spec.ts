@@ -3,7 +3,14 @@ import { throwError } from 'rxjs';
 import { ApiFailure } from '../../core/api/api-error';
 import { StoryFlow } from '../../flow/story-flow';
 import { FakeTabappV2Client } from '../../../testing/fake-tabapp-v2-client';
-import { buttonNamed, byLabel, openApp, resetLocation, textOf, typeInto } from '../../../testing/open-app';
+import {
+  buttonNamed,
+  byLabel,
+  openApp,
+  resetLocation,
+  textOf,
+  typeInto,
+} from '../../../testing/open-app';
 import { sampleActivity } from '../../../testing/sample-activity';
 import { RDM_STORES } from '../../../testing/sample-data';
 import { DownloadSink } from './download-sink';
@@ -59,7 +66,9 @@ describe('Step 3 downloads', () => {
     buttonNamed(root, 'Download slide PNG')?.click();
     await settle();
 
-    expect(sink.urls).toEqual([{ url: 'data:image/png;base64,UkVDT1JERUQ=', name: 'asda-wolverhampton-asda-2026-07-03.png' }]);
+    expect(sink.urls).toEqual([
+      { url: 'data:image/png;base64,UkVDT1JERUQ=', name: 'asda-wolverhampton-asda-2026-07-03.png' },
+    ]);
     expect(client.saveCalls).toHaveLength(1);
     const save = client.saveCalls[0];
     expect(save.revision).toBe(1);
@@ -75,7 +84,7 @@ describe('Step 3 downloads', () => {
       window: 4,
       preset: 'none',
       layout: 'photo',
-      slideTitle: 'WHAT HAPPENED IN STORE',
+      slideTitle: 'ACTION TAKEN',
       headline: 'Sales up 54%',
       downloads: ['png'],
     });

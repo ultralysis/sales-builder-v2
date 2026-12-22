@@ -47,6 +47,7 @@ describe('Step 2 use this week', () => {
     expect(activity?.level).toBe('agg2');
     expect(activity?.items).toEqual(['NUTELLA']);
     expect(activity?.window).toBe(4);
+    expect(activity?.shown).toEqual({ start: 26, end: 34 });
     expect(activity?.title).toBe('NUTELLA');
     expect(activity?.figures.afterWeeks).toBe(4);
   });

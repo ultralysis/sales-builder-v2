@@ -18,6 +18,7 @@
         [images]="images()"
         [layout]="inputs().layout"
         [photoName]="state.photo()?.name ?? null"
+        [productName]="state.productPhoto()?.name ?? null"
         [captionPlacement]="inputs().captionPlacement"
         (moveSticker)="moveSticker($event)"
       />
@@ -108,8 +109,12 @@
           </div>
 
           <div class="block">
+            <sb-product-photo-editor />
+          </div>
+
+          <div class="block">
             <div class="title-line">
-              <strong>{{ inputs().slideTitle || 'WHAT HAPPENED IN STORE' }}</strong>
+              <strong>{{ inputs().slideTitle || 'ACTION TAKEN' }}</strong>
               <button
                 type="button"
                 class="icon-button"

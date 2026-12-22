@@ -21,7 +21,8 @@ comphp caches whole responses in Redis by `md5(REQUEST_URI)` for projects with `
 **Non-Goals:**
 - Uploading photos or slide images, or a server-built PowerPoint.
 - A page to read the saved stories (a later change).
-- Stock figures and the customer logo image (v2 has neither); the footer shows the customer name, as the prototype's "Show customer logo" option does with demo data.
+- Stock figures (v2 has none).
+- A product or brand logo at the bottom right, as on the client's original slide: v2 has no brand logo files.
 
 ## Decisions
 
@@ -34,7 +35,7 @@ Alternative: put the canvas PNG into the PowerPoint as one picture (rejected: no
 
 ### 2. Photo editing in canvas, kept on the tablet
 `photo.ts` decodes the chosen file, downsizes it to at most 1600 px on its long side, and applies brightness, contrast and colour (saturation) per pixel, with "Auto improve" as the prototype's tone curve.
-Framing is pure maths (`placeIn(frame, imageSize, zoom 1 to 3, pan -1 to 1)`) shared by both renderers: at 1x the whole photo fits, centred on the frame colour, as in the prototype, and zooming in fills and crops; the PowerPoint gets the framed, adjusted image as a data URL.
+Framing is pure maths (`placeIn(frame, imageSize, zoom 1 to 3, pan -1 to 1)`) shared by both renderers: at 1x the whole photo fits, centred on white, and zooming in fills and crops; the PowerPoint gets the framed, adjusted image as a data URL.
 Files that are not images or exceed 15 MB are refused before decoding.
 Object URLs are revoked when the photo is replaced or Step 3 is left for another activity.
 
@@ -80,3 +81,18 @@ Seams confirmed by the user on 2026-12-14:
 - [The save table must exist on each server before release] → The SQL file is part of the release steps in `docs/local-setup.md`; until it runs, saves fail visibly and downloads still work.
 - [Secure-context features (such as `crypto.randomUUID`) are missing when the app is served over plain HTTP, as on `http://ult.loc`; found in the browser on 2026-12-14, where Step 3 stayed empty] → IDs come from `shared/ids/uuid.ts` on `crypto.getRandomValues`, and the test setup removes `crypto.randomUUID` so tests run like the plain-HTTP portal.
 - [pptxgenjs adds about 2.6 MB unpacked] → Loaded only by Step 3 through a dynamic import, so Steps 1 and 2 do not download it.
+
+### 9. Client feedback of 2026-12-22
+- **Weeks shown:** `Activity.shown` carries the range the Step 2 chart showed, and `slideFacts` cuts the series, labels and split to it, so every renderer gets only those weeks.
+  It is not part of the activity key, so a different zoom keeps the story.
+- **Photo shapes:** each layout has a photo area; `placePhoto` fits the chosen shape (3:4, 1:1 or 4:3) in it, leaving room for a caption above or below.
+  The shape starts as the one nearest to the photo's own, so most users never need to choose.
+- **Customer logo:** `LogoLoader` loads the image of Step 1 from the same site and checks that it can be exported; if it cannot be loaded, the slide shows the customer's name in its colour.
+- **Client's original slide:** the Photo-led layout follows it, including its wording, blue and green line and averages bar.
+  The section title is "ACTION TAKEN" by default, as on that slide, and is editable.
+- **Match with the original (second round):** positions, sizes and colours were measured on the client's slide and scaled to 1600 x 900.
+  The two green texts use a slightly darker green than the original, so they keep the WCAG AA contrast.
+  The PowerPoint uses Aptos, the original's typeface; the canvas uses Aptos where the device has it and Lato elsewhere, because Aptos may not be served as a web font.
+  There is no source of product logos, so the user can upload a product photo, which takes the place of the original's product logo.
+  It is trimmed like the customer logo and kept at 600 pixels at most, because it is small on the slide.
+- Tests use the seams confirmed on 2026-12-14: the slide model, the canvas and PowerPoint recorders, and the page through the DOM.

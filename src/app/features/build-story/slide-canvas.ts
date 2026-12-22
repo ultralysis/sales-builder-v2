@@ -1,22 +1,36 @@
 import {
+  AXIS_GAP,
+  AXIS_SIZE,
   Box,
+  cardOffset,
   COLORS,
   FontSpec,
   Measure,
   PHOTO_PLACEHOLDER,
   SLIDE_HEIGHT,
   SLIDE_WIDTH,
+  SlideChart,
   SlideSpec,
   StickerKind,
 } from './slide';
+import { formatMoney } from '../find-uplift/format';
+import { LogoImage } from './logo';
 
-/** The pictures the slide draws: the cropped, adjusted photo and the sticker drawings. */
+/** The pictures the slide draws: the framed, adjusted photo, the customer's logo and the stickers. */
 export interface SlideImages {
   photo: CanvasImageSource | null;
+  /** Null while it loads and when the customer has none. */
+  logo: Omit<LogoImage, 'data'> | null;
+  /** The optional product photo. */
+  product: Omit<LogoImage, 'data'> | null;
   stickers: Record<StickerKind, CanvasImageSource | null>;
 }
 
-const FONT_FAMILY = 'Lato, Arial, sans-serif';
+/** Type size of the customer's name when it stands in for the logo. */
+export const LOGO_TEXT_SIZE = 38;
+/** At most this many week labels go below the chart. */
+const MAX_WEEK_LABELS = 10;
+const FONT_FAMILY = 'Aptos, Lato, Arial, sans-serif';
 
 export function fontOf(font: FontSpec): string {
   return `${font.bold ? 'bold ' : ''}${font.size}px ${FONT_FAMILY}`;
@@ -43,51 +57,97 @@ export function drawSlide(
   c.textBaseline = 'alphabetic';
   c.textAlign = 'start';
 
+  for (const panel of slide.panels) {
+    c.fillStyle = panel.fill;
+    c.strokeStyle = COLORS.cardBorder;
+    c.lineWidth = 1.5;
+    roundedRect(c, panel.box, 12);
+    c.fill();
+    c.stroke();
+  }
+
   drawPhoto(c, slide.photo, images.photo);
   if (slide.caption) {
-    const { box, lines, size, lineHeight, background, opacity } = slide.caption;
+    const { box, lines, size, lineHeight, background, border, opacity } = slide.caption;
     c.globalAlpha = opacity;
     c.fillStyle = background;
-    roundedRect(c, box, 10);
+    c.strokeStyle = border;
+    c.lineWidth = 1.5;
+    roundedRect(c, box, 6);
     c.fill();
+    c.stroke();
     c.globalAlpha = 1;
     c.fillStyle = COLORS.ink;
     c.font = fontOf({ size, bold: true });
-    const top = box.y + (box.h - lines.length * lineHeight) / 2 + size * 0.82;
-    lines.forEach((line, i) => c.fillText(line, box.x + 14, top + i * lineHeight));
+    const top = box.y + (box.h - lines.length * lineHeight) / 2 + lineHeight / 2 + size * 0.36;
+    c.textAlign = 'center';
+    lines.forEach((line, i) => c.fillText(line, box.x + box.w / 2, top + i * lineHeight));
+    c.textAlign = 'start';
   }
 
   for (const text of slide.texts) {
     c.fillStyle = text.color;
     c.font = fontOf(text);
-    text.lines.forEach((line, i) => c.fillText(line, text.x, text.y + i * text.lineHeight));
+    const centred = text.align === 'center';
+    c.textAlign = centred ? 'center' : 'start';
+    const x = centred ? text.x + text.width / 2 : text.x;
+    text.lines.forEach((line, i) => c.fillText(line, x, text.y + i * text.lineHeight));
   }
+  c.textAlign = 'start';
 
   for (const card of slide.cards) {
     const { x, y, h } = card.box;
     c.fillStyle = COLORS.page;
     c.strokeStyle = COLORS.cardBorder;
-    c.lineWidth = 2;
-    roundedRect(c, card.box, 12);
+    c.lineWidth = 1.5;
+    roundedRect(c, card.box, 10);
     c.fill();
     c.stroke();
     c.fillStyle = card.accent;
     c.fillRect(x, y, 10, h);
     c.fillStyle = COLORS.muted;
-    c.font = fontOf({ size: 18, bold: true });
-    c.fillText(card.label, x + 26, y + 38);
+    c.font = fontOf({ size: 17, bold: true });
+    c.fillText(card.label, x + 25, y + 31 + cardOffset(card));
     c.fillStyle = COLORS.ink;
-    c.font = fontOf({ size: Math.min(card.valueSize, Math.round(h * 0.34)), bold: true });
-    c.fillText(card.value, x + 26, y + Math.min(92, h - 22));
+    c.font = fontOf({ size: card.valueSize, bold: true });
+    c.fillText(card.value, x + 25, y + 80 + cardOffset(card));
   }
 
   if (slide.chart) drawChart(c, slide.chart);
+  if (slide.arrow) drawArrow(c, slide.arrow);
+
+  if (slide.logo && images.logo) {
+    const box = fitLogo(slide.logo.box, images.logo);
+    c.drawImage(images.logo.source, box.x, box.y, box.w, box.h);
+  } else if (slide.logo) {
+    c.fillStyle = slide.logo.color;
+    c.font = fontOf({ size: LOGO_TEXT_SIZE, bold: true });
+    c.fillText(slide.logo.text, slide.logo.box.x, slide.logo.box.y + 42);
+  }
+
+  if (images.product) {
+    const box = fitLogo(slide.product, images.product, 'right');
+    c.drawImage(images.product.source, box.x, box.y, box.w, box.h);
+  }
 
   for (const sticker of slide.stickers) {
     const image = images.stickers[sticker.kind];
     if (image) c.drawImage(image, sticker.box.x, sticker.box.y, sticker.box.w, sticker.box.h);
   }
   c.restore();
+}
+
+/** A logo at its own proportions, as large as fits, at one side of its box and centred in its height. */
+export function fitLogo(
+  box: Box,
+  image: { width: number; height: number },
+  side: 'left' | 'right' = 'left',
+): Box {
+  const scale = Math.min(box.w / image.width, box.h / image.height);
+  const w = image.width * scale;
+  const h = image.height * scale;
+  const x = side === 'left' ? box.x : box.x + box.w - w;
+  return { x, y: box.y + (box.h - h) / 2, w, h };
 }
 
 /** Draws the slide on a new 1600 x 900 canvas and hands its PNG to the download, in the same tap. */
@@ -129,30 +189,35 @@ function drawPhoto(c: CanvasRenderingContext2D, box: Box, photo: CanvasImageSour
   c.restore();
 }
 
-function drawChart(c: CanvasRenderingContext2D, chart: NonNullable<SlideSpec['chart']>): void {
-  const { box, values, split } = chart;
-  const left = box.x + 10;
-  const right = box.x + box.w - 10;
-  const top = box.y + 10;
-  const bottom = box.y + box.h - 30;
-  const lo = Math.min(...values);
-  const hi = Math.max(...values);
-  const range = hi - lo || Math.max(1, Math.abs(hi) * 0.2);
-  const x = (i: number) =>
-    left + (values.length <= 1 ? 0 : (i / (values.length - 1)) * (right - left));
-  const y = (v: number) => bottom - ((v - lo + range * 0.1) / (range * 1.2)) * (bottom - top);
+function drawChart(c: CanvasRenderingContext2D, chart: SlideChart): void {
+  const { values, labels, split, plot, marker } = chart;
+  const bottom = plot.y + plot.h;
+  const { min, max, step } = chart.scale;
+  const last = values.length - 1;
+  const x = (i: number) => plot.x + (last <= 0 ? 0 : (i / last) * plot.w);
+  const y = (v: number) => bottom - ((v - min) / (max - min)) * plot.h;
 
-  c.strokeStyle = '#dbe2e9';
+  c.font = fontOf({ size: AXIS_SIZE, bold: false });
+  c.textAlign = 'end';
   c.lineWidth = 1;
-  c.beginPath();
-  c.moveTo(left, bottom);
-  c.lineTo(right, bottom);
-  c.stroke();
+  for (let i = 0; i <= Math.round((max - min) / step); i++) {
+    const value = min + i * step;
+    c.strokeStyle = COLORS.grid;
+    c.beginPath();
+    c.moveTo(plot.x, y(value));
+    c.lineTo(plot.x + plot.w, y(value));
+    c.stroke();
+    c.fillStyle = COLORS.muted;
+    c.fillText(formatMoney(value, ''), plot.x - AXIS_GAP, y(value) + 5);
+  }
+
+  c.textAlign = 'center';
+  for (const i of weekLabels(values.length)) c.fillText(labels[i], x(i), bottom + 23);
+  c.textAlign = 'start';
 
   const line = (from: number, to: number, color: string) => {
-    if (to < from) return;
     c.strokeStyle = color;
-    c.lineWidth = 4;
+    c.lineWidth = 3;
     c.lineCap = 'round';
     c.lineJoin = 'round';
     c.beginPath();
@@ -160,30 +225,60 @@ function drawChart(c: CanvasRenderingContext2D, chart: NonNullable<SlideSpec['ch
       (i === from ? c.moveTo.bind(c) : c.lineTo.bind(c))(x(i), y(values[i]));
     c.stroke();
   };
-  line(0, split, COLORS.grey);
-  line(split, values.length - 1, COLORS.green);
+  const turn = Math.max(0, split - 1);
+  line(0, turn, COLORS.blue);
+  line(turn, last, COLORS.brightGreen);
 
-  c.strokeStyle = '#17345b';
-  c.lineWidth = 2;
-  c.setLineDash([5, 5]);
-  c.beginPath();
-  c.moveTo(x(split), top);
-  c.lineTo(x(split), bottom);
-  c.stroke();
-  c.setLineDash([]);
-  c.fillStyle = COLORS.page;
-  c.lineWidth = 4;
-  c.beginPath();
-  c.arc(x(split), y(values[split]), 7, 0, Math.PI * 2);
-  c.fill();
-  c.stroke();
+  if (marker) {
+    c.strokeStyle = COLORS.navy;
+    c.lineWidth = 2;
+    c.setLineDash([5, 5]);
+    c.beginPath();
+    c.moveTo(x(split), plot.y);
+    c.lineTo(x(split), bottom);
+    c.stroke();
+    c.setLineDash([]);
+  }
 
-  c.fillStyle = COLORS.muted;
-  c.font = fontOf({ size: 14, bold: false });
-  c.fillText(chart.firstLabel, left, box.y + box.h - 8);
-  c.textAlign = 'end';
-  c.fillText(chart.lastLabel, right, box.y + box.h - 8);
-  c.textAlign = 'start';
+  const point = (i: number, radius: number, color: string) => {
+    c.fillStyle = COLORS.page;
+    c.strokeStyle = color;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(x(i), y(values[i]), radius, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+  };
+  const radius = isDense(values.length) ? 3.5 : 5;
+  values.forEach((_, i) => point(i, radius, i < split ? COLORS.blue : COLORS.brightGreen));
+  if (marker) point(split, 7, COLORS.navy);
+}
+
+/** A bold arrow to the right that fills its box. */
+function drawArrow(c: CanvasRenderingContext2D, { x, y, w, h }: Box): void {
+  c.strokeStyle = COLORS.muted;
+  c.lineWidth = 5;
+  c.lineCap = 'butt';
+  c.lineJoin = 'miter';
+  c.beginPath();
+  c.moveTo(x, y + h / 2);
+  c.lineTo(x + w - 3, y + h / 2);
+  c.moveTo(x + w - h / 2 - 2, y + 2);
+  c.lineTo(x + w - 3, y + h / 2);
+  c.lineTo(x + w - h / 2 - 2, y + h - 2);
+  c.stroke();
+}
+
+/** Whether the weeks are so close together that their points are drawn smaller. */
+export function isDense(weeks: number): boolean {
+  return weeks > 20;
+}
+
+/** The weeks labelled below the chart: all of them while they fit, else evenly spread from first to last. */
+function weekLabels(weeks: number): number[] {
+  const count = Math.min(MAX_WEEK_LABELS, weeks);
+  if (count <= 1) return weeks === 0 ? [] : [0];
+  return Array.from({ length: count }, (_, t) => Math.round((t * (weeks - 1)) / (count - 1)));
 }
 
 function roundedRect(c: CanvasRenderingContext2D, box: Box, radius: number): void {

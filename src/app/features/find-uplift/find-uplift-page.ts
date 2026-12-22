@@ -364,6 +364,7 @@ export class FindUpliftPage {
       level: this.state.items().length === 0 ? null : this.state.level(),
       items: this.state.items(),
       window: this.state.window(),
+      shown: this.range(),
       title: this.title(),
       figures: result,
     });

@@ -112,6 +112,21 @@
         }
       </div>
 
+      <div class="shapes" role="group" aria-label="Photo shape">
+        @for (shape of shapes; track shape.id) {
+          <button
+            type="button"
+            class="shape"
+            [attr.aria-pressed]="state.inputs().photoShape === shape.id"
+            [disabled]="state.photoLocked()"
+            (click)="chooseShape(shape.id)"
+          >
+            <span class="shape__art" [class]="'shape__art--' + shape.id" aria-hidden="true"></span>
+            {{ shape.label }}
+          </button>
+        }
+      </div>
+
       <div class="panel__zoom">
         <label class="zoom">
           <span>Zoom</span>
