@@ -29,6 +29,7 @@ Switching SHALL redraw the chart, the insight and the week detail in the chosen 
 Step 2 SHALL offer the whole store and one choice per configured chart level, labelled with the level's label, as buttons in rows of three.
 Choosing a level SHALL show that level's items sold by the store, highest sales value first, with a search that matches any part of the item name without regard to case.
 Every level except the last SHALL be a checklist that starts with "All <level>" ticked, showing all of the level's items combined; ticking items SHALL show only those items combined, and unticking the last one SHALL go back to "All <level>".
+Each item SHALL show its sales in the chosen metric over the weeks the chart shows (all 52, the zoomed weeks or the chart window), and the list SHALL be ordered by the sales value of those weeks.
 The last level (the most detailed, such as SKU) SHALL offer the prototype's "1 item" and "Multiple items" switch: "1 item" chooses exactly one item, starting with the level's first item; "Multiple items" combines the ticked items and keeps the last ticked item ticked.
 The chart SHALL be titled "All <level> · combined", the item name, the names joined with " + " for up to three items, or "<N> items · combined" for more, and a summary under the list SHALL say what is shown.
 Changing the scope, the mode or the chosen items SHALL clear the inspected week.
@@ -48,6 +49,10 @@ Changing the scope, the mode or the chosen items SHALL clear the inspected week.
 #### Scenario: The last level
 - **WHEN** the user chooses the last configured level
 - **THEN** "1 item" is selected, its first item is chosen, and the chart shows that item
+
+#### Scenario: Item sales follow the chart
+- **WHEN** the user drags across weeks 10 to 20 at the brand level
+- **THEN** each brand shows its sales of weeks 10 to 20 only, and "Reset to 52 weeks" shows the 52-week sales again
 
 #### Scenario: Searching items
 - **WHEN** the user types "kind" in the item search at the brand level
@@ -87,6 +92,7 @@ When the before average is 0, or a period has no weeks, the uplift percentage SH
 ### Requirement: The user zooms the chart
 Dragging across the chart SHALL zoom it to the weeks dragged over, when they span at least 3 weeks; an inspected week outside them SHALL be cleared.
 "Reset to 52 weeks" SHALL show all 52 weeks again.
+The week-ending dates above the chart SHALL be those of the first and last shown week.
 Zooming SHALL also be possible without dragging, through the chart window choices.
 
 #### Scenario: Drag to zoom

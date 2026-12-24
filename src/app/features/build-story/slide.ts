@@ -159,7 +159,7 @@ export interface SlideText {
   align: 'left' | 'center';
 }
 
-/** A plain rounded box behind other parts: the photo's white card and the averages bar. */
+/** A plain rounded box behind other parts: the averages bar. */
 export interface SlidePanel {
   box: Box;
   fill: string;
@@ -267,7 +267,13 @@ export function shapeOf(photo: { width: number; height: number }): PhotoShape {
   return aspect > 1.15 ? 'landscape' : 'square';
 }
 
-export function buildSlide(facts: SlideFacts, inputs: StoryInputs, measure: Measure): SlideSpec {
+export function buildSlide(
+  facts: SlideFacts,
+  inputs: StoryInputs,
+  measure: Measure,
+  /** The part of the photo frame's height the photo covers (0 to 1). */
+  shown: { top: number; bottom: number } = { top: 0, bottom: 1 },
+): SlideSpec {
   const texts: SlideText[] = [];
   const add = (
     id: string,
@@ -390,7 +396,6 @@ export function buildSlide(facts: SlideFacts, inputs: StoryInputs, measure: Meas
       // Measured on the client's slide, scaled to 1600 x 900.
       const left = 726;
       const width = 793;
-      panels.push({ box: { x: 57, y: 105, w: 631, h: 688 }, fill: COLORS.page });
       photoArea = { x: 70, y: 118, w: 605, h: 662 };
       add('actionTitle', actionTitle, { x: left, y: 103, width }, { size: 17, color: COLORS.navy });
       add(
@@ -477,7 +482,7 @@ export function buildSlide(facts: SlideFacts, inputs: StoryInputs, measure: Meas
     height: SLIDE_HEIGHT,
     panels,
     texts,
-    ...placePhoto(photoArea, inputs, measure),
+    ...placePhoto(photoArea, inputs, measure, shown),
     cards,
     chart,
     product: PRODUCT_BOX,
@@ -503,11 +508,13 @@ export function buildSlide(facts: SlideFacts, inputs: StoryInputs, measure: Meas
 /**
  * The photo frame, as large as its shape allows in the layout's photo area, and its caption: on the
  * photo, or over its upper or lower edge with the photo made smaller where the caption needs the room.
+ * The edges are those of the photo as shown, which may cover only part of the frame.
  */
 function placePhoto(
   area: Box,
   inputs: StoryInputs,
   measure: Measure,
+  shown: { top: number; bottom: number },
 ): { photo: Box; caption: SlideCaption | null } {
   const aspect = PHOTO_ASPECTS[inputs.photoShape];
   const fit = (height: number) => {
@@ -530,11 +537,13 @@ function placePhoto(
   if (caption === null) return { photo, caption };
 
   const { w: captionWidth, h: captionHeight, ...text } = caption;
+  const upper = photo.y + Math.round(photo.h * shown.top);
+  const lower = photo.y + Math.round(photo.h * shown.bottom);
   const y = {
-    top: photo.y + 12,
-    bottom: photo.y + photo.h - captionHeight - 12,
-    above: top,
-    below: photo.y + photo.h + strip - captionHeight,
+    top: upper + 12,
+    bottom: lower - captionHeight - 12,
+    above: upper - strip,
+    below: lower + strip - captionHeight,
   }[placement];
   return {
     photo,

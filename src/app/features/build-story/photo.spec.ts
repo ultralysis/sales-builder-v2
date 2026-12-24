@@ -7,6 +7,7 @@ import {
   NEUTRAL,
   placeIn,
   renderPhoto,
+  shownPart,
 } from './photo';
 
 const FRAME = { width: 1700, height: 1000 };
@@ -52,15 +53,29 @@ describe('placeIn', () => {
 });
 
 describe('renderPhoto', () => {
-  it('draws the photo on white, so the white card shows around a photo of another shape', () => {
+  it('draws the photo on the page colour, so no box shows around a photo of another shape', () => {
     const canvas = new RecordingCanvas();
     const photo = { name: 'shelf.jpg', ...PORTRAIT, source: {} as CanvasImageSource };
 
     const framed = renderPhoto(photo, 1.7, CENTRED, () => canvas as unknown as HTMLCanvasElement);
 
     expect(framed.width).toBe(1200);
-    expect(canvas.context.rectFills[0]).toBe('#ffffff');
+    expect(canvas.context.rectFills[0]).toBe('#fbfaf6');
     expect(canvas.context.calls).toEqual(['fillRect', 'drawImage']);
+  });
+});
+
+describe('shownPart', () => {
+  it('finds the part of the frame the photo covers from top to bottom', () => {
+    // A 2:1 photo in a square frame covers its middle half.
+    expect(shownPart({ width: 2000, height: 1000 }, 1, CENTRED)).toEqual({
+      top: 0.25,
+      bottom: 0.75,
+    });
+    expect(shownPart({ width: 2000, height: 1000 }, 1, { ...CENTRED, zoom: 3 })).toEqual({
+      top: 0,
+      bottom: 1,
+    });
   });
 });
 

@@ -56,3 +56,7 @@
 - [x] 9.7 Match the Photo-led slide with the client's original in detail (positions, sizes, colours, wording, chart axis and colours, hanging caption, trimmed logo, page number); test-first in the slide, facts, logo, canvas and PowerPoint specs; compare in Chrome.
 - [x] 9.8 Overlap the photo's edge with a caption above or below it, with below as the default, centre the caption text in its height, and draw a point on every week of the chart; test-first in the slide, caption, canvas and PowerPoint specs; verify in Chrome.
 - [x] 9.9 Offer an optional product photo at the bottom right of the slide, with replace and remove, in the preview, PNG and PowerPoint; test-first in the product photo, canvas and PowerPoint specs and the axe check; verify in Chrome.
+
+## 10. No white box behind the photo (client feedback of 2026-12-24)
+
+- [x] 10.1 Remove the white card and the white around the photo in the preview, PNG and PowerPoint, and keep the caption against the photo's shown edges; test-first in the slide and photo specs; verify in Chrome.

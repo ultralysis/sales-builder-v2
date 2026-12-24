@@ -46,7 +46,8 @@ The legacy chart (`SalesBuilder5Page::prepareChartData`) goes through `timeFilte
 
 ### 1. Two resources: `StoreWeeks` and `LevelItems`
 `destination=tabappv2\StoreWeeks` takes `customer`, `store`, and optionally `level` with `items[]` (up to 200); it answers `{ weeks: [{ year, week, endDate, value, units }] }`, oldest first, always one entry per week.
-`destination=tabappv2\LevelItems` takes `customer`, `store` and `level`; it answers `{ items: [{ name, value, units }] }`, highest value first, then name.
+`destination=tabappv2\LevelItems` takes `customer`, `store` and `level`; it answers `{ items: [{ name, value, units, weekly: { value: [...], units: [...] } }] }`, highest value first, then name.
+The weekly figures line up with the weeks of `StoreWeeks`, so the browser sums the shown weeks at once, without a request per zoom.
 Both extend `StoryBuilderBase`, so they share the envelope, `ProjectNotFound`, `ConfigInvalid`, `ValidationFailed`, the per-project static Redis cache and the GET-only URL with sorted parameters.
 Alternative: one resource returning every item's weekly series, combined in the browser (rejected: a store can sell thousands of SKUs, and the prototype only ever needs one combined line).
 

@@ -110,7 +110,26 @@ export function placeIn(frame: Size, image: Size, zoom: number, panX: number, pa
   };
 }
 
-/** Draws the framed, adjusted photo onto a canvas of the frame's shape, 1200 pixels wide, on white. */
+/** Part of the photo frame's height, from 0 at its top to 1 at its bottom. */
+export interface ShownPart {
+  top: number;
+  bottom: number;
+}
+
+/** The part of the frame the photo covers: less than all of it where the photo is wider than the frame. */
+export function shownPart(photo: Size, frameAspect: number, framing: Framing): ShownPart {
+  const frame = { width: 1200, height: Math.round(1200 / frameAspect) };
+  const { y, height } = placeIn(frame, photo, framing.zoom, framing.panX, framing.panY);
+  return {
+    top: Math.max(0, y) / frame.height,
+    bottom: Math.min(frame.height, y + height) / frame.height,
+  };
+}
+
+/**
+ * Draws the framed, adjusted photo onto a canvas of the frame's shape, 1200 pixels wide. Around a photo
+ * of another shape it is the slide's page colour, so no box shows, also in the PowerPoint's JPEG.
+ */
 export function renderPhoto(
   photo: LoadedPhoto,
   frameAspect: number,
@@ -124,14 +143,19 @@ export function renderPhoto(
   const place = placeIn(canvas, photo, framing.zoom, framing.panX, framing.panY);
   const context = canvas.getContext('2d');
   if (context) {
-    context.fillStyle = COLORS.page;
+    context.fillStyle = COLORS.paper;
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.imageSmoothingQuality = 'high';
     context.drawImage(photo.source, place.x, place.y, place.width, place.height);
     if (!isNeutral(adjustments) && typeof context.getImageData === 'function') {
-      const image = context.getImageData(0, 0, canvas.width, canvas.height);
+      // The photo's own pixels only: the page colour around it stays as it is.
+      const x = Math.max(0, place.x);
+      const y = Math.max(0, place.y);
+      const right = Math.min(canvas.width, place.x + place.width);
+      const bottom = Math.min(canvas.height, place.y + place.height);
+      const image = context.getImageData(x, y, right - x, bottom - y);
       image.data.set(adjustPixels(image.data, adjustments));
-      context.putImageData(image, 0, 0);
+      context.putImageData(image, x, y);
     }
   }
   return canvas;

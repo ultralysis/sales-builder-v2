@@ -304,7 +304,7 @@ describe('TabappV2Client with a redirecting backend', () => {
 
     const req = http.expectOne(() => true);
     expect(req.request.urlWithParams).toContain('destination=tabappv2%5CLevelItems');
-    expect(req.request.urlWithParams).toContain('&customer=2&level=BRAND&store=4740');
+    expect(req.request.urlWithParams).toContain('&customer=2&level=BRAND&store=4740&weekly=1');
     const items = [{ name: 'NUTELLA', value: 2056.87, units: 646 }];
     req.flush(JSON.stringify({ ok: true, data: { items } }));
 

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { StoryFlow } from '../../flow/story-flow';
 import { axeViolations, describeViolations } from '../../../testing/axe';
 import { FakeTabappV2Client } from '../../../testing/fake-tabapp-v2-client';
@@ -12,8 +13,7 @@ import {
 } from '../../../testing/open-app';
 import { RDM_STORES } from '../../../testing/sample-data';
 
-async function openStep2() {
-  const client = new FakeTabappV2Client();
+async function openStep2(client = new FakeTabappV2Client()) {
   const app = await openApp('/uplift', {
     client,
     before: () => TestBed.inject(StoryFlow).chooseStore(RDM_STORES[0]),
@@ -29,6 +29,17 @@ function weekColumn(root: HTMLElement, index: number): HTMLElement | null {
 
 function shownWeeks(root: HTMLElement): number {
   return root.querySelectorAll('[data-testid="chart-week"]').length;
+}
+
+function subtitle(root: HTMLElement): string {
+  return textOf(root.querySelector('[data-testid="chart-subtitle"]'));
+}
+
+/** The listed items as read: name and sales. */
+function itemSales(root: HTMLElement): string[] {
+  return [...root.querySelectorAll('[data-testid="item"]')].map((item) =>
+    [...item.querySelectorAll('.filter-item__name, .filter-item__meta')].map(textOf).join(' '),
+  );
 }
 
 function detail(root: HTMLElement): string {
@@ -185,6 +196,66 @@ describe('Step 2 chart', () => {
     buttonNamed(root, 'Reset to 52 weeks')?.click();
     await settle();
     expect(shownWeeks(root)).toBe(52);
+  });
+
+  it('shows the item sales and the dates of the weeks zoomed to, and of all 52 again on reset', async () => {
+    const { root, settle } = await openStep2();
+    buttonNamed(root, 'Brand')?.click();
+    await settle();
+    expect(itemSales(root)).toEqual(['NUTELLA £2,422', 'KINDER £1,638', 'FERRERO ROCHER £1,141']);
+
+    drag(root, 10, 20);
+    await settle();
+
+    // Weeks 10 to 20: Nutella 11 x 40 + 24, Kinder 11 x 30 + 15, Rocher 11 x 20 + 20.
+    expect(itemSales(root)).toEqual(['NUTELLA £464', 'KINDER £345', 'FERRERO ROCHER £240']);
+    expect(subtitle(root)).toBe('Sales value, week ending 13 Feb 2026 to 24 Apr 2026');
+
+    buttonNamed(root, 'Units')?.click();
+    await settle();
+    drag(root, 10, 20);
+    await settle();
+    expect(itemSales(root)[0]).toBe('NUTELLA 232 units');
+
+    buttonNamed(root, 'Reset to 52 weeks')?.click();
+    await settle();
+    expect(itemSales(root)[0]).toBe('NUTELLA 1,211 units');
+    expect(subtitle(root)).toContain('5 Dec 2025 to 27 Nov 2026');
+  });
+
+  it('shows the item sales of the chart window', async () => {
+    const { root, settle } = await openStep2();
+    buttonNamed(root, 'Brand')?.click();
+    await settle();
+    pointerClick(weekColumn(root, 30));
+    await settle();
+    buttonNamed(root, '4')?.click();
+    await settle();
+
+    // Weeks 26 to 33: 8 x 30 plus 3 in each of the 4 odd weeks.
+    expect(itemSales(root)).toContain('KINDER £252');
+  });
+
+  it('orders the items by their sales in the shown weeks', async () => {
+    const client = new FakeTabappV2Client();
+    const weekly = (early: number, late: number) =>
+      Array.from({ length: 52 }, (_, i) => (i < 26 ? early : late));
+    const item = (name: string, early: number, late: number) => ({
+      name,
+      value: 26 * (early + late),
+      units: 26 * (early + late),
+      weekly: { value: weekly(early, late), units: weekly(early, late) },
+    });
+    client.onLevelItems = () => of({ items: [item('EARLY', 9, 1), item('LATE', 0, 5)] });
+    const { root, settle } = await openStep2(client);
+    buttonNamed(root, 'Brand')?.click();
+    await settle();
+    expect(itemSales(root)).toEqual(['EARLY £260', 'LATE £130']);
+
+    drag(root, 30, 39);
+    await settle();
+
+    expect(itemSales(root)).toEqual(['LATE £50', 'EARLY £10']);
   });
 
   it('does not zoom to fewer than 3 weeks', async () => {

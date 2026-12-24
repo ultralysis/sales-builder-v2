@@ -35,11 +35,12 @@ Items are compared as given; an item the store did not sell SHALL contribute not
 
 ### Requirement: Items of a chart level for a store
 The backend SHALL return the items of one configured chart level that the store sold in its latest 52 weeks, each with its sales value and units over those weeks, sorted by sales value, highest first, then by name.
+Each item SHALL also carry its value and units for each of those weeks, in the order of the store's weeks and with 0 for a week without sales, so the screen can sum any range of weeks.
 Item names SHALL be returned as stored, trimmed, with HTML entities decoded.
 
 #### Scenario: Brands of a store
 - **WHEN** the items are requested for level "BRAND" and a store
-- **THEN** the response lists each brand the store sold in the 52 weeks once, with its value and units, highest value first
+- **THEN** the response lists each brand the store sold in the 52 weeks once, with its value and units in total and per week, highest value first
 
 ### Requirement: Store and customer are checked against the project
 The backend SHALL refuse a customer ID that is not one of the project's customers, and a store number that is not a store of that customer, as validation errors naming the parameter, before querying sales.

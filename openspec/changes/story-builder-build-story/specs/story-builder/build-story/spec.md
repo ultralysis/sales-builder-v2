@@ -34,7 +34,7 @@ The PNG and the PowerPoint SHALL show the same weeks.
 - **THEN** the slide chart shows those 10 weeks
 
 ### Requirement: The Photo-led slide follows the client's original slide
-The Photo-led layout SHALL place the photo on a white card that fills the left side, and beside it what was done, the "SALES UPLIFT" and "INCREMENTAL VALUE" cards ("INCREMENTAL UNITS" for units), the chart under "SALES MOVEMENT" with "Before Activity" and "During Activity" below it, and a bar with the average weekly sales before and after.
+The Photo-led layout SHALL place the photo on the left side, directly on the page, and beside it what was done, the "SALES UPLIFT" and "INCREMENTAL VALUE" cards ("INCREMENTAL UNITS" for units), the chart under "SALES MOVEMENT" with "Before Activity" and "During Activity" below it, and a bar with the average weekly sales before and after.
 Its positions, sizes, colours and wording SHALL match the client's original slide, including the page number and the customer logo at the bottom left without its empty margins.
 The activity week SHALL be marked on the Photo-led chart by the change of colour and the two labels, without a dashed line.
 Store and item names written fully in capitals SHALL appear with initial capitals, and the uplift SHALL appear without a plus sign.
@@ -63,7 +63,8 @@ Shelf Reset SHALL require the before photo before downloading, and SHALL offer a
 Step 3 SHALL accept one store photo chosen from the tablet, shown on the slide in the layout's photo frame.
 Step 3 SHALL offer the photo shapes Portrait (3:4), Square (1:1) and Landscape (4:3), which set the shape of the photo frame on every layout, as large as the layout's photo area allows.
 Choosing a photo SHALL select the shape nearest to the photo's own, and the user SHALL be able to change it.
-At 1x the whole photo SHALL show, centred in the frame on white, as the photo card of the client's original slide; zooming in SHALL enlarge it until it fills the frame and then crop its edges.
+At 1x the whole photo SHALL show, centred in the frame with nothing but the page around it; zooming in SHALL enlarge it until it fills the frame and then crop its edges.
+A caption SHALL be placed against the edges of the photo as shown, also where the photo is smaller than its frame.
 Once a photo is chosen, Step 3 SHALL show an "Adjust your photo" panel, as in the prototype, holding the zoom with its value (for example "1×"), the framing preview, and the photo caption.
 The user SHALL be able to zoom from 1x to 3x and pan the photo by dragging or with the arrow keys, along each side where it is larger than the frame; where it is smaller, it stays centred.
 A button in the panel's header SHALL open an "Improve the photo" pop-up where the user adjusts brightness, contrast and colour and uses "Auto improve".

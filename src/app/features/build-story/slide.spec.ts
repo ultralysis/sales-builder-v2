@@ -40,7 +40,8 @@ describe('buildSlide', () => {
       'Sales data for GOOSE GREEN ASD Asda (4949) | NUTELLA',
     ]);
     expect(text(slide, 'pageNumber')?.lines).toEqual(['1']);
-    expect(slide.panels).toHaveLength(2);
+    // Only the averages bar: nothing is drawn behind the photo.
+    expect(slide.panels.map((p) => p.fill)).toEqual(['#f2f3f5']);
   });
 
   it('shows the headline on the Photo layout only when one was written', () => {
@@ -113,13 +114,13 @@ describe('buildSlide', () => {
   });
 
   it.each(['portrait', 'square', 'landscape'] as const)(
-    'lets a caption above or below a %s photo overlap its edge, inside the white card',
+    'lets a caption above or below a %s photo overlap its edge, inside the photo area',
     (photoShape) => {
       const slide = (captionPlacement: StoryInputs['captionPlacement']) =>
         buildSlide(FACTS, inputs({ photoShape, caption: '40 cases', captionPlacement }), measure);
       const above = slide('above');
       const below = slide('below');
-      const card = above.panels[0].box;
+      const card = { y: 118, h: 662 };
       const box = (s: typeof above) => s.caption?.box ?? { x: 0, y: 0, w: 0, h: 0 };
 
       expect(box(above).y).toBeGreaterThanOrEqual(card.y);
@@ -166,6 +167,23 @@ describe('buildSlide', () => {
     const middle = (top.caption?.box.x ?? 0) + (top.caption?.box.w ?? 0) / 2;
     expect(Math.abs(middle - (photo.x + photo.w / 2))).toBeLessThanOrEqual(1);
   });
+
+  it.each(['above', 'below', 'top', 'bottom'] as const)(
+    'keeps a caption %s against a photo smaller than its frame',
+    (captionPlacement) => {
+      const change = inputs({ photoShape: 'square', caption: '40 cases', captionPlacement });
+      const full = buildSlide(FACTS, change, measure);
+      const part = buildSlide(FACTS, change, measure, { top: 0.25, bottom: 0.75 });
+      const quarter = Math.round(full.photo.h / 4);
+      const down = captionPlacement === 'above' || captionPlacement === 'top';
+
+      expect(part.photo).toEqual(full.photo);
+      expect((part.caption?.box.y ?? 0) - (full.caption?.box.y ?? 0)).toBeCloseTo(
+        down ? quarter : -quarter,
+        -1,
+      );
+    },
+  );
 
   it('puts the caption below the photo by default', () => {
     expect(defaultInputs().captionPlacement).toBe('below');

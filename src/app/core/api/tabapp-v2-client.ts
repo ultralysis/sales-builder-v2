@@ -63,12 +63,16 @@ export class TabappV2Client {
     });
   }
 
-  /** The items of a chart level the store sold in those weeks, highest value first. */
+  /**
+   * The items of a chart level the store sold in those weeks, with their sales per week, highest value first.
+   * `weekly` changes the URL, so comphp never answers with a list it cached before the weekly sales existed.
+   */
   levelItems(projectId: string, query: LevelItemsQuery): Observable<LevelItemsResult> {
     return this.get<LevelItemsResult>('LevelItems', projectId, {
       customer: query.customer,
       level: query.level,
       store: query.store,
+      weekly: 1,
     });
   }
 

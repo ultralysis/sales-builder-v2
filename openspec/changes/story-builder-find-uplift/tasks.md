@@ -37,3 +37,8 @@
 - [x] 7.1 Change the item picker to the prototype's (checklist with "All <level>" for every level but the last, the "1 item / Multiple items" switch on the last), test-first; verify page DOM tests for each spec scenario of "narrows the chart".
 - [x] 7.2 Restyle Step 2 as the prototype: toolbar with store and "52 weeks" pills and the measure switch on the right, the filter pane with scope buttons in rows of three and the selection summary, the chart with a point per week, axis labels, the zoom row, the yellow insight, the "Earlier weeks / Latest" guide, the green week detail, and the footer with "Change store" and its hint; verify the page tests and the axe check.
 
+
+## 8. Item sales follow the chart (client feedback of 2026-12-24)
+
+- [x] 8.1 Return each item's weekly value and units from `LevelItems`, test-first in `LevelItemWeeksTest` and `SalesQueriesTest`; verify through the local comphp that the weeks add up to the totals.
+- [x] 8.2 Show each item's sales, the list order and the dates above the chart for the shown weeks (zoom, window or all 52), test-first through the DOM.

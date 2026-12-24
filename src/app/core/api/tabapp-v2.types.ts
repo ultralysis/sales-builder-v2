@@ -90,6 +90,8 @@ export interface LevelItem {
   name: string;
   value: number;
   units: number;
+  /** The sales of each of the store's weeks, oldest first; absent from responses cached by an older backend. */
+  weekly?: { value: number[]; units: number[] };
 }
 
 export interface LevelItemsResult {

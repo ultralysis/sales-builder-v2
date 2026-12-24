@@ -1,1 +1,0 @@
-import{f as F,m as G}from"./main-5TH2CMAA.js";var t=class r{projectId=F(null);territoryText=F(``);recentCode=F(null);remember=F(!1);searchText=F(``);settledSearchText=F(``);customer=F(null);static ɵfac=function(o){return new(o||r)};static ɵprov=G({token:r,factory:r.ɵfac})};export{t};

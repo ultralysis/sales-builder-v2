@@ -22,8 +22,15 @@ import { DownloadSink } from './download-sink';
 import { FeedbackForm } from './feedback-form';
 import { LogoLoader } from './logo';
 import { preset, PresetId, PRESETS } from './presets';
-import { buildSlide, DEFAULT_ACTION_TITLE, Layout, slideFileName, StoryInputs } from './slide';
-import { CENTRED, renderPhoto } from './photo';
+import {
+  buildSlide,
+  DEFAULT_ACTION_TITLE,
+  Layout,
+  PHOTO_ASPECTS,
+  slideFileName,
+  StoryInputs,
+} from './slide';
+import { CENTRED, renderPhoto, shownPart } from './photo';
 import { PhotoEditor } from './photo-editor';
 import { ProductPhotoEditor } from './product-photo-editor';
 import { canvasMeasure, exportPng, SlideImages } from './slide-canvas';
@@ -90,7 +97,13 @@ export class BuildStoryPage {
 
   protected readonly slide = computed(() => {
     const facts = this.facts();
-    return facts ? buildSlide(facts, this.inputs(), this.measure) : null;
+    if (!facts) return null;
+    const inputs = this.inputs();
+    const photo = this.state.photo();
+    const shown = photo
+      ? shownPart(photo, PHOTO_ASPECTS[inputs.photoShape], this.state.framing())
+      : undefined;
+    return buildSlide(facts, inputs, this.measure, shown);
   });
 
   /** The framed photo, drawn once for the slide, the editor and the downloads. */

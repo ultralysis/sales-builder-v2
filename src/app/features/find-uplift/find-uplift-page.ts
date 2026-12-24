@@ -78,9 +78,22 @@ export class FindUpliftPage {
   protected readonly shownItems = computed(() => {
     const wanted = this.state.itemSearch().trim().toUpperCase();
     return wanted === ''
-      ? this.items()
-      : this.items().filter((item) => item.name.toUpperCase().includes(wanted));
+      ? this.rangeItems()
+      : this.rangeItems().filter((item) => item.name.toUpperCase().includes(wanted));
   });
+
+  /** The items with their sales over the weeks the chart shows, highest value first. */
+  private readonly rangeItems = computed<LevelItem[]>(() =>
+    this.items()
+      .map((item) => {
+        if (!item.weekly) return item;
+        const { value, units } = item.weekly;
+        // By the item's own weeks: the chart's are away while another line loads.
+        const range = this.rangeOf(value.length);
+        return { ...item, value: sum(value, range), units: sum(units, range) };
+      })
+      .sort((a, b) => b.value - a.value),
+  );
 
   private readonly weeksQuery = computed<StoreWeeksQuery | undefined>(
     () => {
@@ -135,8 +148,9 @@ export class FindUpliftPage {
   protected readonly windows = [3, 4, 5];
 
   /** Shown weeks: the window around the inspected week, else the zoom, else all 52. */
-  protected readonly range = computed<ShownRange>(() => {
-    const length = this.weeks().length;
+  protected readonly range = computed<ShownRange>(() => this.rangeOf(this.weeks().length));
+
+  private rangeOf(length: number): ShownRange {
     const inspected = this.state.inspected();
     const window = this.state.window();
     if (window !== null && inspected !== null) {
@@ -144,7 +158,7 @@ export class FindUpliftPage {
       return { start: before.start, end: after.end };
     }
     return this.state.zoom() ?? { start: 0, end: length };
-  });
+  }
 
   protected readonly zoomed = computed(() => {
     const { start, end } = this.range();
@@ -196,7 +210,8 @@ export class FindUpliftPage {
   });
 
   protected readonly subtitle = computed(() => {
-    const labels = this.labels();
+    const { start, end } = this.range();
+    const labels = this.labels().slice(start, end);
     const metric = this.state.metric() === 'value' ? 'Sales value' : 'Units';
     return labels.length === 0
       ? metric
@@ -375,6 +390,10 @@ export class FindUpliftPage {
     if (this.itemsResource.error() !== undefined) this.itemsResource.reload();
     if (this.weeksResource.error() !== undefined) this.weeksResource.reload();
   }
+}
+
+function sum(series: readonly number[], { start, end }: ShownRange): number {
+  return series.slice(start, end).reduce((total, sales) => total + sales, 0);
 }
 
 /** "brands" as "brand", "master SKUs" as "master SKU". */

@@ -158,13 +158,16 @@ export function sampleStoreWeeks(brands?: readonly string[]): WeekSales[] {
   });
 }
 
-/** The sample store's brands with their 52-week totals, highest value first. */
+/** The sample store's brands with their 52-week totals and weekly sales, highest value first. */
 export function sampleBrandItems(): LevelItem[] {
   return BRANDS.map((name) => {
-    const value = Array.from({ length: 52 }, (_, i) => brandValue(name, i)).reduce(
-      (a, b) => a + b,
-      0,
-    );
-    return { name, value, units: Math.round(value / 2) };
+    const weekly = Array.from({ length: 52 }, (_, i) => brandValue(name, i));
+    const value = weekly.reduce((a, b) => a + b, 0);
+    return {
+      name,
+      value,
+      units: value / 2,
+      weekly: { value: weekly, units: weekly.map((v) => v / 2) },
+    };
   });
 }
