@@ -213,8 +213,6 @@ describe('Step 2 chart', () => {
 
     buttonNamed(root, 'Units')?.click();
     await settle();
-    drag(root, 10, 20);
-    await settle();
     expect(itemSales(root)[0]).toBe('NUTELLA 232 units');
 
     buttonNamed(root, 'Reset to 52 weeks')?.click();
@@ -234,6 +232,68 @@ describe('Step 2 chart', () => {
 
     // Weeks 26 to 33: 8 x 30 plus 3 in each of the 4 odd weeks.
     expect(itemSales(root)).toContain('KINDER £252');
+  });
+
+  it('orders the items by units when units are chosen, and opens the last level on the first', async () => {
+    const client = new FakeTabappV2Client();
+    const item = (name: string, value: number, units: number) => ({
+      name,
+      value: 52 * value,
+      units: 52 * units,
+      weekly: { value: Array(52).fill(value), units: Array(52).fill(units) },
+    });
+    client.onLevelItems = () => of({ items: [item('BOX', 9, 1), item('BAR', 5, 7)] });
+    const { root, settle } = await openStep2(client);
+    buttonNamed(root, 'Brand')?.click();
+    await settle();
+    expect(itemSales(root)).toEqual(['BOX £468', 'BAR £260']);
+
+    buttonNamed(root, 'Units')?.click();
+    await settle();
+    expect(itemSales(root)).toEqual(['BAR 364 units', 'BOX 52 units']);
+
+    buttonNamed(root, 'Brand Range')?.click();
+    await settle();
+    expect(textOf(root.querySelector('[data-testid="chart-title"]'))).toBe('BAR');
+  });
+
+  it('keeps the zoomed weeks when the items, the level or the measure change', async () => {
+    const { root, settle } = await openStep2();
+    drag(root, 10, 20);
+    await settle();
+
+    const change = async (act: () => void) => {
+      act();
+      await settle();
+      expect(shownWeeks(root)).toBe(11);
+      expect(subtitle(root)).toContain('13 Feb 2026 to 24 Apr 2026');
+    };
+    await change(() => buttonNamed(root, 'Brand')?.click());
+    await change(() => root.querySelector<HTMLElement>('[data-testid="item"] input')?.click());
+    await change(() => buttonNamed(root, 'Units')?.click());
+    await change(() => buttonNamed(root, 'Brand Range')?.click());
+    await change(() => buttonNamed(root, 'Multiple items')?.click());
+
+    buttonNamed(root, 'Reset to 52 weeks')?.click();
+    await settle();
+    expect(shownWeeks(root)).toBe(52);
+  });
+
+  it("keeps the inspected week and its window for another item, with that item's figures", async () => {
+    const { root, settle } = await openStep2();
+    pointerClick(weekColumn(root, 30));
+    await settle();
+    buttonNamed(root, '4')?.click();
+    await settle();
+
+    buttonNamed(root, 'Brand')?.click();
+    await settle();
+    root.querySelectorAll<HTMLElement>('[data-testid="item"] input')[1]?.click();
+    await settle();
+
+    expect(textOf(root.querySelector('[data-testid="chart-title"]'))).toBe('KINDER');
+    expect(shownWeeks(root)).toBe(8);
+    expect(detail(root)).toContain('Week ending 3 Jul 2026: £30');
   });
 
   it('orders the items by their sales in the shown weeks', async () => {
@@ -267,7 +327,7 @@ describe('Step 2 chart', () => {
     expect(shownWeeks(root)).toBe(52);
   });
 
-  it('clears the inspected week when the measure changes', async () => {
+  it('keeps the inspected week when the measure changes', async () => {
     const { root, settle } = await openStep2();
     pointerClick(weekColumn(root, 30));
     await settle();
@@ -275,7 +335,7 @@ describe('Step 2 chart', () => {
     buttonNamed(root, 'Units')?.click();
     await settle();
 
-    expect(detail(root)).toContain('Tap the chart');
+    expect(detail(root)).toContain('Week ending 3 Jul 2026: 80 units');
   });
 
   it('passes the axe checks with a week inspected', async () => {

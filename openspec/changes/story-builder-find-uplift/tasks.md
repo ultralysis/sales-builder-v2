@@ -42,3 +42,8 @@
 
 - [x] 8.1 Return each item's weekly value and units from `LevelItems`, test-first in `LevelItemWeeksTest` and `SalesQueriesTest`; verify through the local comphp that the weeks add up to the totals.
 - [x] 8.2 Show each item's sales, the list order and the dates above the chart for the shown weeks (zoom, window or all 52), test-first through the DOM.
+
+## 9. Order by units, keep the time selection (client feedback of 2026-12-24)
+
+- [x] 9.1 Order the items by the chosen metric, and open the last level on the first listed item; test-first through the DOM.
+- [x] 9.2 Keep the zoom, the chart window and the inspected week when the items, the mode, the level or the metric change; test-first through the DOM; verify in Chrome.

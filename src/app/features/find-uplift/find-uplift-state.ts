@@ -43,8 +43,8 @@ export class FindUpliftState {
     this.clearWeek();
   }
 
-  /** Forgets the inspected week, the window and the zoom, as any change of the line does. */
-  clearWeek(): void {
+  /** Back to all 52 weeks. Only another store does this: items, level and metric keep the weeks chosen. */
+  private clearWeek(): void {
     this.inspected.set(null);
     this.window.set(null);
     this.zoom.set(null);

@@ -82,9 +82,10 @@ export class FindUpliftPage {
       : this.rangeItems().filter((item) => item.name.toUpperCase().includes(wanted));
   });
 
-  /** The items with their sales over the weeks the chart shows, highest value first. */
-  private readonly rangeItems = computed<LevelItem[]>(() =>
-    this.items()
+  /** The items with their sales over the weeks the chart shows, highest first in the chosen metric. */
+  private readonly rangeItems = computed<LevelItem[]>(() => {
+    const metric = this.state.metric();
+    return this.items()
       .map((item) => {
         if (!item.weekly) return item;
         const { value, units } = item.weekly;
@@ -92,8 +93,8 @@ export class FindUpliftPage {
         const range = this.rangeOf(value.length);
         return { ...item, value: sum(value, range), units: sum(units, range) };
       })
-      .sort((a, b) => b.value - a.value),
-  );
+      .sort((a, b) => b[metric] - a[metric]);
+  });
 
   private readonly weeksQuery = computed<StoreWeeksQuery | undefined>(
     () => {
@@ -249,7 +250,7 @@ export class FindUpliftPage {
 
     // The last level opens on its best-selling item, as the prototype's "1 item" mode does.
     effect(() => {
-      const items = this.items();
+      const items = this.rangeItems();
       if (this.isLastLevel() && items.length > 0 && this.state.items().length === 0) {
         untracked(() => this.state.items.set([items[0].name]));
       }
@@ -264,9 +265,7 @@ export class FindUpliftPage {
   }
 
   protected chooseMetric(metric: Metric): void {
-    if (this.state.metric() === metric) return;
     this.state.metric.set(metric);
-    this.state.clearWeek();
   }
 
   protected chooseLevel(level: string | null): void {
@@ -275,7 +274,6 @@ export class FindUpliftPage {
     this.state.mode.set('single');
     this.state.items.set([]);
     this.state.itemSearch.set('');
-    this.state.clearWeek();
   }
 
   protected chooseMode(mode: ItemMode): void {
@@ -283,7 +281,6 @@ export class FindUpliftPage {
     this.state.mode.set(mode);
     // "1 item" keeps the first ticked item; "Multiple items" keeps the chosen one ticked.
     if (mode === 'single') this.state.items.update((items) => items.slice(0, 1));
-    this.state.clearWeek();
   }
 
   protected isChosen(name: string): boolean {
@@ -292,7 +289,6 @@ export class FindUpliftPage {
 
   protected chooseItem(name: string): void {
     this.state.items.set([name]);
-    this.state.clearWeek();
   }
 
   protected toggleItem(name: string, event: Event): void {
@@ -307,13 +303,11 @@ export class FindUpliftPage {
     } else if (items.length < MAX_ITEMS) {
       this.state.items.set([...items, name]);
     }
-    this.state.clearWeek();
   }
 
   /** "All <level>": all of the level's items combined. */
   protected chooseAll(): void {
     this.state.items.set([]);
-    this.state.clearWeek();
   }
 
   protected onItemSearch(event: Event): void {
