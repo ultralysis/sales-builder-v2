@@ -59,7 +59,7 @@ Step 3 saves each downloaded story to `project_manager.sales_builder_v2_stories`
 mysql -h 127.0.0.1 -u <user> -p < setup/sales-builder-v2-stories.sql
 ```
 
-It only creates the table when it is missing, so running it again changes nothing.
+It creates the table when it is missing and adds the date columns of 2026-12-24 to an older table; running it again changes nothing.
 Stories keep their details and private feedback; photos and slide images stay on the tablet.
 Until the table exists, downloads still work and Step 3 says the story was not saved.
 
@@ -117,4 +117,5 @@ The proxy refuses live hosts.
 4. In project-manager > Project Configuration, set the data source in Project Class Configuration (database, client ID, main table, time table, GIDs, and the sales value and units columns) and the store and territory tables in Filter Settings.
 5. In Time Filter Settings, add a "Week Year" time filter (week, year and week-ending columns) and its join to the main table; Find uplift reads its weeks from it.
 6. Open "Sales Builder V2 Settings" and check that every setup item is ready, then set territory, store search and the store name.
-7. Run `setup/sales-builder-v2-stories.sql` on the server's database once, so Step 3 can save stories.
+7. Run `setup/sales-builder-v2-stories.sql` on the server's database, so Step 3 can save stories.
+   Run it again on a server that already has the table before deploying a `comphp` that writes new columns.

@@ -82,6 +82,9 @@ describe('Step 3 downloads', () => {
       metric: 'value',
       level: null,
       window: 4,
+      // The window's weeks 26 to 33, both on the chart and in the averages.
+      chartRange: { from: '2026-06-05', to: '2026-07-24' },
+      averagesRange: { from: '2026-06-05', to: '2026-07-24' },
       preset: 'none',
       layout: 'photo',
       slideTitle: 'ACTION TAKEN',
@@ -90,6 +93,26 @@ describe('Step 3 downloads', () => {
     });
     expect(saveStatus(root)).toBe('Story saved.');
     expect(TestBed.inject(StoryFlow).storyDownloaded()).toBe(true);
+  });
+
+  it('saves the dates of a zoomed chart apart from the 52 weeks its averages cover', async () => {
+    const client = new FakeTabappV2Client();
+    const { root, settle } = await openStep3(client);
+    TestBed.inject(StoryFlow).useActivity({
+      ...sampleActivity(),
+      window: null,
+      shown: { start: 20, end: 35 },
+    });
+    await settle();
+
+    buttonNamed(root, 'Download slide PNG')?.click();
+    await settle();
+
+    expect(client.saveCalls[0].story).toMatchObject({
+      window: null,
+      chartRange: { from: '2026-04-24', to: '2026-07-31' },
+      averagesRange: { from: '2025-12-05', to: '2026-11-27' },
+    });
   });
 
   it('downloads the PowerPoint, and saves the same story again with both downloads', async () => {

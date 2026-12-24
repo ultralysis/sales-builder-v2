@@ -99,6 +99,12 @@ export interface LevelItemsResult {
   items: LevelItem[];
 }
 
+/** Two dates, yyyy-mm-dd, both included. */
+export interface DateRange {
+  from: string;
+  to: string;
+}
+
 /** The body of a story save (SaveStory); see the stories table for where each value goes. */
 export interface StorySave {
   customer: number;
@@ -110,6 +116,10 @@ export interface StorySave {
   level: string | null;
   items: readonly string[];
   window: number | null;
+  /** The week-ending dates of the first and last week the slide's chart shows. */
+  chartRange: DateRange;
+  /** The week-ending dates of the first and last week the averages cover. */
+  averagesRange: DateRange;
   figures: {
     beforeAverage: number;
     afterAverage: number;

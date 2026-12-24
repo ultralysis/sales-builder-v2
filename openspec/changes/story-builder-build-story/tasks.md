@@ -60,3 +60,9 @@
 ## 10. No white box behind the photo (client feedback of 2026-12-24)
 
 - [x] 10.1 Remove the white card and the white around the photo in the preview, PNG and PowerPoint, and keep the caption against the photo's shown edges; test-first in the slide and photo specs; verify in Chrome.
+
+## 11. Time range on the saved story (2026-12-24)
+
+- [x] 11.1 Add `chart_from`, `chart_to`, `averages_from` and `averages_to` to `setup/sales-builder-v2-stories.sql`, for new and existing tables; verify by running it twice on the local database.
+- [x] 11.2 Check and store the two date ranges in `StoryRecord`, empty when absent; test-first in `StoryRecordTest`.
+- [x] 11.3 Send both ranges with each save; test-first in the download spec; verify a save through the local comphp.

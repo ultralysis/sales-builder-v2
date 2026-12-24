@@ -11,10 +11,11 @@ import {
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { TabappV2Client } from '../../core/api/tabapp-v2-client';
-import { StorySave } from '../../core/api/tabapp-v2.types';
+import { DateRange, StorySave, WeekSales } from '../../core/api/tabapp-v2.types';
 import { ProjectContext } from '../../core/project/project-context';
 import { StoryFlow } from '../../flow/story-flow';
 import { formatWeekEnding } from '../find-uplift/format';
+import { periods, WeekRange } from '../find-uplift/uplift';
 import { BuildStoryState } from './build-story-state';
 import { clampToSlide, StickerEditor } from './sticker-editor';
 import { StickerImages, stickerDataUrl } from './stickers';
@@ -327,6 +328,7 @@ export class BuildStoryPage {
     if (!store || !activity) return null;
     const inputs = this.inputs();
     const { beforeAverage, afterAverage, upliftPercent, addedValue } = activity.figures;
+    const { before, after } = periods(activity.series.length, activity.weekIndex, activity.window);
     return {
       customer: store.gid,
       store: store.sno,
@@ -337,6 +339,8 @@ export class BuildStoryPage {
       level: activity.level,
       items: activity.items,
       window: activity.window,
+      chartRange: datesOf(activity.series, activity.shown),
+      averagesRange: datesOf(activity.series, { start: before.start, end: after.end }),
       figures: { beforeAverage, afterAverage, upliftPercent, addedValue },
       preset: this.state.preset(),
       layout: inputs.layout,
@@ -361,4 +365,9 @@ export class BuildStoryPage {
       extension,
     );
   }
+}
+
+/** The week-ending dates of the first and last week of a range. */
+function datesOf(series: readonly WeekSales[], { start, end }: WeekRange): DateRange {
+  return { from: series[start].endDate, to: series[end - 1].endDate };
 }

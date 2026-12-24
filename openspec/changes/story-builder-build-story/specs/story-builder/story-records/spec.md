@@ -5,12 +5,20 @@ Describes how each finished success story and its optional feedback are kept, so
 ## ADDED Requirements
 
 ### Requirement: A downloaded story is saved
-When the user downloads a story as PNG or PowerPoint, the app SHALL save it with: the project, the signed-in user, the customer and store, the activity week (year, week, end date), the metric, the chart level and items, the chart window, the before and after averages, the uplift percentage and added value, the preset, the layout, the slide title, the action text, the headline, the extra answer, the caption, the number of stickers, which downloads were made, the private answers, and the three ratings.
+When the user downloads a story as PNG or PowerPoint, the app SHALL save it with: the project, the signed-in user, the customer and store, the activity week (year, week, end date), the metric, the chart level and items, the chart window, the first and last week-ending date the slide's chart shows, the first and last week-ending date the averages cover, the before and after averages, the uplift percentage and added value, the preset, the layout, the slide title, the action text, the headline, the extra answer, the caption, the number of stickers, which downloads were made, the private answers, and the three ratings.
 The backend SHALL take the project and user from the session, never from the request body.
 
 #### Scenario: First download
 - **WHEN** the user downloads the PNG of a story
 - **THEN** one story record exists with its details, its feedback, and "png" as the download made
+
+#### Scenario: Zoomed chart
+- **WHEN** the user drags the chart to weeks 20 to 34, uses week 30 without a chart window, and downloads the story
+- **THEN** the record holds the dates of weeks 20 and 34 for the chart, and the dates of the first and last of the 52 weeks for the averages
+
+#### Scenario: Save from a page opened before the dates existed
+- **WHEN** a save arrives without the chart and averages dates
+- **THEN** the story is stored with those dates empty
 
 ### Requirement: Saving the same story again updates it
 Each story SHALL have an ID made on the tablet when Step 3 opens for an activity week, and a revision that increases with every save.
@@ -33,7 +41,7 @@ The save request SHALL NOT contain the photo, the after photo, or the slide imag
 - **THEN** the backend refuses it as a validation error and stores nothing
 
 ### Requirement: Saved values are checked
-The backend SHALL refuse a save, as a validation error naming the field and storing nothing, when the story ID is not a UUID, the revision is not a positive whole number, the customer or store is not the project's, a rating is not 0 to 5, a text is longer than its limit, or the preset, layout or metric is not one of the offered values.
+The backend SHALL refuse a save, as a validation error naming the field and storing nothing, when the story ID is not a UUID, the revision is not a positive whole number, the customer or store is not the project's, a rating is not 0 to 5, a text is longer than its limit, a date range is not two valid dates in order, or the preset, layout or metric is not one of the offered values.
 Texts SHALL be stored as typed, trimmed, and SHALL never be placed in SQL unescaped.
 
 #### Scenario: Rating out of range
