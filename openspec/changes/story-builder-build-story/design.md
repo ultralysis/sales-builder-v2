@@ -95,6 +95,8 @@ Seams confirmed by the user on 2026-12-14:
 - **Match with the original (second round):** positions, sizes and colours were measured on the client's slide and scaled to 1600 x 900.
   The two green texts use a slightly darker green than the original, so they keep the WCAG AA contrast.
   The PowerPoint uses Aptos, the original's typeface; the canvas uses Aptos where the device has it and Lato elsewhere, because Aptos may not be served as a web font.
-  There is no source of product logos, so the user can upload a product photo, which takes the place of the original's product logo.
+  There is no source of product logos, so the slide can carry a product photo in the place of the original's product logo.
   It is trimmed like the customer logo and kept at 600 pixels at most, because it is small on the slide.
+- **Product photo hidden (2026-12-29):** the client does not need it for now, so its section is commented out in `build-story-page.html`.
+  The editor and the drawing code stay, with the page tests skipped, so it can come back by restoring that block, its import and those tests.
 - Tests use the seams confirmed on 2026-12-14: the slide model, the canvas and PowerPoint recorders, and the page through the DOM.

@@ -93,24 +93,12 @@ The photo SHALL stay on the tablet and SHALL NOT be sent to the server.
 - **WHEN** the user chooses a PDF as the photo
 - **THEN** the page says to choose an image, and the slide is unchanged
 
-### Requirement: The user can add a product photo
-Step 3 SHALL offer an optional "Product photo", separate from the store photo, for a product picture or logo.
-The product photo SHALL show at the bottom right of the slide on every layout, whole and unstretched, without its white or transparent margins, in the preview, the PNG and the PowerPoint.
-Without one, that place on the slide SHALL stay empty.
-The user SHALL be able to replace or remove it.
-It SHALL follow the file rules of the store photo, and SHALL stay on the tablet.
+### Requirement: Step 3 does not offer a product photo for now
+Step 3 SHALL NOT show the "Product photo (optional)" section, and the slide SHALL show no product photo, in the preview, the PNG and the PowerPoint.
 
-#### Scenario: Adding a product photo
-- **WHEN** the user chooses a product photo
-- **THEN** it shows at the bottom right of the slide, and the store photo is unchanged
-
-#### Scenario: Removing it
-- **WHEN** the user presses "Remove product photo"
-- **THEN** the slide shows no product photo, and focus moves to the product photo field
-
-#### Scenario: Not an image
-- **WHEN** the user chooses a PDF as the product photo
-- **THEN** the page says to choose an image, and the slide keeps its previous product photo
+#### Scenario: Opening Step 3
+- **WHEN** the user opens Step 3
+- **THEN** the only photo the page asks for is the store photo of the chosen preset
 
 ### Requirement: The user writes the story
 Step 3 SHALL offer the slide title (default "ACTION TAKEN", as on the client's original slide, editable and resettable to the preset's default), what the user did, a headline, the preset's extra answer, and a photo caption.

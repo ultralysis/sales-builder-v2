@@ -28,7 +28,25 @@ function error(root: HTMLElement) {
   return textOf(root.querySelector('#product-photo-error'));
 }
 
-describe('Step 3 product photo', () => {
+describe('Step 3 without the product photo', () => {
+  afterEach(resetLocation);
+
+  it('does not offer a product photo, and still takes the store photo', async () => {
+    const { root, settle } = await open();
+    expect(field(root)).toBeNull();
+    expect(textOf(root)).not.toContain('Product photo');
+
+    chooseFile(byLabel(root, 'Store photo'), file('shelf.jpg'));
+    await settle();
+
+    expect(slideText(root)).toContain('Photo: shelf.jpg');
+    expect(slideText(root)).not.toContain('Product photo');
+  });
+});
+
+// Skipped while <sb-product-photo-editor /> is commented out in build-story-page.html (client feedback of
+// 2026-12-29). When it comes back, remove ".skip" here and the describe above.
+describe.skip('Step 3 product photo', () => {
   afterEach(resetLocation);
 
   it('is optional, and goes on the slide next to the store photo', async () => {

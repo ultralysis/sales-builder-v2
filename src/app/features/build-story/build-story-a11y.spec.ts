@@ -27,10 +27,6 @@ describe('Step 3 accessibility', () => {
       { provide: PhotoLoader, useValue: new FakePhotoLoader() },
     ]);
     chooseFile(byLabel(root, 'Store photo'), new File(['x'], 'shelf.jpg', { type: 'image/jpeg' }));
-    chooseFile(
-      root.querySelector('#product-photo-file'),
-      new File(['x'], 'nutella.png', { type: 'image/png' }),
-    );
     await settle();
     typeInto(byLabel(root, 'Photo caption'), '40 cases ordered');
     buttonNamed(root, 'Add Smiley')?.click();

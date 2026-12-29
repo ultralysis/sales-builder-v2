@@ -66,3 +66,7 @@
 - [x] 11.1 Add `chart_from`, `chart_to`, `averages_from` and `averages_to` to `setup/sales-builder-v2-stories.sql`, for new and existing tables; verify by running it twice on the local database.
 - [x] 11.2 Check and store the two date ranges in `StoryRecord`, empty when absent; test-first in `StoryRecordTest`.
 - [x] 11.3 Send both ranges with each save; test-first in the download spec; verify a save through the local comphp.
+
+## 12. No product photo for now (client feedback of 2026-12-29)
+
+- [x] 12.1 Comment out the "Product photo (optional)" section of Step 3 and keep its code for later; test-first in the product photo spec, with its old tests skipped; run `pnpm test`, `pnpm build` and `openspec validate story-builder-build-story`.

@@ -33,7 +33,7 @@ import {
 } from './slide';
 import { CENTRED, renderPhoto, shownPart } from './photo';
 import { PhotoEditor } from './photo-editor';
-import { ProductPhotoEditor } from './product-photo-editor';
+// import { ProductPhotoEditor } from './product-photo-editor'; // hidden for now, see build-story-page.html
 import { canvasMeasure, exportPng, SlideImages } from './slide-canvas';
 import { preloadPptx, PptxImages, writePptxBlob } from './slide-pptx';
 import { SlidePreview } from './slide-preview';
@@ -51,7 +51,7 @@ export const LIMITS = {
 /** Step 3: turn the activity week into a one-page success-story slide. */
 @Component({
   selector: 'sb-build-story-page',
-  imports: [FeedbackForm, PhotoEditor, ProductPhotoEditor, RouterLink, SlidePreview, StickerEditor],
+  imports: [FeedbackForm, PhotoEditor, RouterLink, SlidePreview, StickerEditor],
   templateUrl: './build-story-page.html',
   styleUrl: './build-story-page.scss',
 })
