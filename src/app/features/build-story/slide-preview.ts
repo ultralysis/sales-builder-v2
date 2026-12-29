@@ -84,8 +84,8 @@ export class SlidePreview {
       .map((t) => t.lines.join(' '));
     const footer = slide.texts.find((t) => t.id === 'footer');
     const cards = slide.cards.map((c) => `${sentence(c.label)} ${c.value}`);
-    const kinds = slide.stickers.map((st) => (st.kind === 'smiley' ? 'smiley' : 'Christmas tree'));
-    const stickers = kinds.length > 0 ? [`Stickers: ${kinds.join(', ')}`] : [];
+    const names = slide.stickers.map((sticker) => sticker.name);
+    const stickers = names.length > 0 ? [`Stickers: ${names.join(', ')}`] : [];
     const where = PLACEMENTS.find((p) => p.id === this.captionPlacement())?.description ?? '';
     const caption = slide.caption
       ? [`Photo caption, ${where}: ${slide.caption.lines.join(' ')}`]

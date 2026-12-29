@@ -5,11 +5,11 @@ import { canvasMeasure, drawSlide, exportPng, fitLogo, SlideImages } from './sli
 
 const FACTS = SAMPLE_FACTS;
 
-const NO_IMAGES = {
+const NO_IMAGES: SlideImages = {
   photo: null,
   logo: null,
   product: null,
-  stickers: { smiley: null, tree: null },
+  stickers: new Map(),
 };
 
 describe('slide canvas', () => {
@@ -132,6 +132,24 @@ describe('slide canvas', () => {
 
     expect(images(null)).toBe(0);
     expect(images({ source, width: 64, height: 64 })).toBe(1);
+  });
+
+  it('draws each sticker by its key in its box, once its image is ready', () => {
+    const wide = { id: 's1', key: 'project-4', name: 'Summer sale', aspect: 2 };
+    const slide = buildSlide(
+      FACTS,
+      { ...defaultInputs(), stickers: [{ ...wide, x: 400, y: 300, size: 200 }] },
+      (t, f) => t.length * f.size * 0.5,
+    );
+    const source = new RecordingCanvas() as unknown as HTMLCanvasElement;
+    const draw = (stickers: SlideImages['stickers']) => {
+      const context = new RecordingCanvas().getContext();
+      drawSlide(context as unknown as CanvasRenderingContext2D, slide, { ...NO_IMAGES, stickers });
+      return context.images;
+    };
+
+    expect(draw(new Map([['smiley', source]]))).toEqual([]);
+    expect(draw(new Map([['project-4', source]]))).toEqual([{ source, box: [300, 250, 200, 100] }]);
   });
 
   it('fits a logo in its box without stretching it', () => {

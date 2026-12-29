@@ -127,7 +127,7 @@ Each text SHALL be limited in length (title 60, headline 90, action 280, extra a
 - **THEN** the slide shows the caption over the photo's upper edge on the chosen background
 
 ### Requirement: The user places stickers
-Step 3 SHALL offer a smiley and a Christmas tree sticker as picture buttons named "Smiley" and "Christmas tree", with the help "Add one, then drag it anywhere on the slide."; adding one SHALL place it on the slide, where it can be moved by dragging or with the arrow keys and resized, and SHALL list it with a "Remove" action.
+Step 3 SHALL offer the built-in smiley and Christmas tree stickers as picture buttons named "Smiley" and "Christmas tree", unless the project switched them off (see `story-builder/project-stickers`), with the help "Add one, then drag it anywhere on the slide."; adding one SHALL place it on the slide, where it can be moved by dragging or with the arrow keys and resized, and SHALL list it with a "Remove" action.
 At most 6 stickers SHALL be on a slide.
 
 #### Scenario: Adding and removing a sticker

@@ -1,8 +1,16 @@
-import { Service, signal } from '@angular/core';
-import { StickerKind } from './slide';
+/** A sticker Step 3 can put on the slide: one of the app's own, or one uploaded for the project. */
+export interface Sticker {
+  /** Unique among all stickers, for example "smiley" or "project-7". */
+  key: string;
+  name: string;
+  /** Width / height of its picture. */
+  aspect: number;
+  /** The picture as a data URL. */
+  image: string;
+}
 
-/** The sticker drawings, made for this app: a smiley (10:9) and a Christmas tree (1:1). */
-const SVG: Record<StickerKind, string> = {
+/** The app's own drawings: a smiley (10:9) and a Christmas tree (1:1). */
+const SVG = {
   smiley:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 90">' +
     '<circle cx="50" cy="45" r="41" fill="#FFD23F" stroke="#D99A00" stroke-width="4"/>' +
@@ -20,30 +28,13 @@ const SVG: Record<StickerKind, string> = {
     '</svg>',
 };
 
-export const STICKER_NAMES: Record<StickerKind, string> = { smiley: 'Smiley', tree: 'Christmas tree' };
+export const BUILT_IN_STICKERS: readonly Sticker[] = [
+  { key: 'smiley', name: 'Smiley', aspect: 10 / 9, image: svgDataUrl(SVG.smiley) },
+  { key: 'tree', name: 'Christmas tree', aspect: 1, image: svgDataUrl(SVG.tree) },
+];
+
 export const MAX_STICKERS = 6;
 
-/** A sticker as a data URL, for the PowerPoint and the canvas. */
-export function stickerDataUrl(kind: StickerKind): string {
-  return `data:image/svg+xml;base64,${btoa(SVG[kind])}`;
-}
-
-/** Loads the sticker drawings as images for the canvas; `loaded` turns true once both can be drawn. */
-@Service()
-export class StickerImages {
-  readonly loaded = signal(false);
-  readonly images: Record<StickerKind, HTMLImageElement | null> = { smiley: null, tree: null };
-
-  constructor() {
-    if (typeof Image === 'undefined') return;
-    let pending = 2;
-    for (const kind of ['smiley', 'tree'] as const) {
-      const image = new Image();
-      image.onload = () => {
-        this.images[kind] = image;
-        if (--pending === 0) this.loaded.set(true);
-      };
-      image.src = stickerDataUrl(kind);
-    }
-  }
+function svgDataUrl(svg: string): string {
+  return `data:image/svg+xml;base64,${btoa(svg)}`;
 }

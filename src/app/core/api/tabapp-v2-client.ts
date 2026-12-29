@@ -9,6 +9,7 @@ import {
   LevelItemsResult,
   ProjectConfig,
   SaveStoryResult,
+  StickersResult,
   StorySave,
   StoresQuery,
   StoresResult,
@@ -74,6 +75,11 @@ export class TabappV2Client {
       store: query.store,
       weekly: 1,
     });
+  }
+
+  /** The stickers Step 3 offers, with the uploaded images in the answer. */
+  stickers(projectId: string): Observable<StickersResult> {
+    return this.get<StickersResult>('Stickers', projectId, {});
   }
 
   /**

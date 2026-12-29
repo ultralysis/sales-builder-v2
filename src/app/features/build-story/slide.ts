@@ -8,7 +8,6 @@ import { formatMoney } from '../find-uplift/format';
 
 export type Layout = 'photo' | 'sales' | 'simple';
 export type CaptionPlacement = 'top' | 'bottom' | 'above' | 'below';
-export type StickerKind = 'smiley' | 'tree';
 export type PhotoShape = 'portrait' | 'square' | 'landscape';
 
 export const SLIDE_WIDTH = 1600;
@@ -61,11 +60,15 @@ export const PHOTO_PLACEHOLDER = ['STORE PHOTO', 'Choose a photo from your table
 
 export interface StickerPlacement {
   id: string;
-  kind: StickerKind;
+  /** The sticker's key in the catalogue; its picture is found by it. */
+  key: string;
+  name: string;
+  /** Width / height of its picture. */
+  aspect: number;
   /** Centre on the slide. */
   x: number;
   y: number;
-  /** Width in slide pixels. */
+  /** Side in slide pixels of the square the picture fits in. */
   size: number;
 }
 
@@ -218,7 +221,7 @@ export interface SlideSpec {
   product: Box;
   /** The arrow between the two averages. */
   arrow: Box | null;
-  stickers: { id: string; kind: StickerKind; box: Box }[];
+  stickers: { id: string; key: string; name: string; box: Box }[];
 }
 
 /** Type size of the chart's axis labels. */
@@ -494,15 +497,20 @@ export function buildSlide(
           ...facts.customerMark,
         }
       : null,
-    stickers: inputs.stickers.map((s) => {
-      const h = Math.round(s.kind === 'smiley' ? s.size * 0.9 : s.size);
-      return {
-        id: s.id,
-        kind: s.kind,
-        box: { x: Math.round(s.x - s.size / 2), y: Math.round(s.y - h / 2), w: s.size, h },
-      };
-    }),
+    stickers: inputs.stickers.map((s) => ({
+      id: s.id,
+      key: s.key,
+      name: s.name,
+      box: stickerBox(s),
+    })),
   };
+}
+
+/** The largest box of the sticker's own shape inside the square of its size, centred on its position. */
+function stickerBox({ x, y, size, aspect }: StickerPlacement): Box {
+  const w = Math.round(size * Math.min(1, aspect));
+  const h = Math.round(size * Math.min(1, 1 / aspect));
+  return { x: Math.round(x - w / 2), y: Math.round(y - h / 2), w, h };
 }
 
 /**

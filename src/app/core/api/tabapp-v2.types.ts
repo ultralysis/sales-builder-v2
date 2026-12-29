@@ -99,6 +99,24 @@ export interface LevelItemsResult {
   items: LevelItem[];
 }
 
+/** A PNG image uploaded for the project in project-manager. */
+export interface ProjectSticker {
+  id: number;
+  name: string;
+  /** Pixels. */
+  width: number;
+  height: number;
+  /** The image as a PNG data URL. */
+  image: string;
+}
+
+export interface StickersResult {
+  /** Whether the project offers the app's own stickers. */
+  builtIn: boolean;
+  /** The project's uploads, by name. */
+  stickers: ProjectSticker[];
+}
+
 /** Two dates, yyyy-mm-dd, both included. */
 export interface DateRange {
   from: string;

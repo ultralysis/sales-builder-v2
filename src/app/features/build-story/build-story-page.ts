@@ -18,7 +18,7 @@ import { formatWeekEnding } from '../find-uplift/format';
 import { periods, WeekRange } from '../find-uplift/uplift';
 import { BuildStoryState } from './build-story-state';
 import { clampToSlide, StickerEditor } from './sticker-editor';
-import { StickerImages, stickerDataUrl } from './stickers';
+import { StickerCatalogue } from './sticker-catalogue';
 import { DownloadSink } from './download-sink';
 import { FeedbackForm } from './feedback-form';
 import { LogoLoader } from './logo';
@@ -62,7 +62,7 @@ export class BuildStoryPage {
   private readonly document = inject(DOCUMENT);
   private readonly client = inject(TabappV2Client);
   private readonly sink = inject(DownloadSink);
-  private readonly stickerImages = inject(StickerImages);
+  private readonly stickers = inject(StickerCatalogue);
   private readonly logoLoader = inject(LogoLoader);
   /** The customer's logo image; none while it loads or when the customer has none. */
   private readonly logo = resource({
@@ -121,16 +121,20 @@ export class BuildStoryPage {
     );
   });
 
-  protected readonly images = computed<SlideImages>(() => {
-    // Redrawn once the sticker drawings have loaded.
-    this.stickerImages.loaded();
-    return {
-      photo: this.framedPhoto(),
-      logo: this.logo.value() ?? null,
-      product: this.state.productPhoto(),
-      stickers: { ...this.stickerImages.images },
-    };
-  });
+  protected readonly images = computed<SlideImages>(() => ({
+    photo: this.framedPhoto(),
+    logo: this.logo.value() ?? null,
+    product: this.state.productPhoto(),
+    stickers: this.stickers.images(),
+  }));
+
+  /** The sticker controls are left out when the project offers none and none is on the slide. */
+  protected readonly showsStickers = computed(
+    () =>
+      this.stickers.loading() ||
+      this.stickers.offered().length > 0 ||
+      this.inputs().stickers.length > 0,
+  );
 
   protected readonly activityNote = computed(() => {
     const activity = this.flow.activity();
@@ -253,7 +257,7 @@ export class BuildStoryPage {
         afterPhoto: this.afterPhotoData(),
         logo: this.logo.value() ?? null,
         product: this.state.productPhoto(),
-        stickers: { smiley: stickerDataUrl('smiley'), tree: stickerDataUrl('tree') },
+        stickers: this.stickers.pictures(),
       };
       const blob = await writePptxBlob(
         slide,

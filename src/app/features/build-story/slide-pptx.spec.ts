@@ -13,7 +13,7 @@ const IMAGES: PptxImages = {
   afterPhoto: null,
   logo: null,
   product: null,
-  stickers: { smiley: PHOTO, tree: PHOTO },
+  stickers: new Map(),
 };
 
 interface Call {
@@ -159,6 +159,25 @@ describe('PowerPoint deck', () => {
     expect(image['w'] / image['h']).toBeCloseTo(0.5);
     expect(image['x'] + image['w']).toBeCloseTo(1519 / 120);
     expect(image['y'] + image['h']).toBeLessThan(900 / 120);
+  });
+
+  it('places a wide sticker unstretched, as its own PNG', () => {
+    const deck = new RecordingDeck();
+    const wide = { id: 's1', key: 'project-4', name: 'Summer sale', aspect: 2 };
+    const slide = buildSlide(
+      FACTS,
+      { ...defaultInputs(), stickers: [{ ...wide, x: 400, y: 300, size: 200 }] },
+      measure,
+    );
+    const stickers = new Map([
+      ['smiley', 'SMILEY'],
+      ['project-4', 'WIDE'],
+    ]);
+    buildDeck(deck, slide, { ...IMAGES, photo: null, stickers }, null);
+
+    expect(deck.of('image')).toEqual([
+      { data: 'WIDE', x: 300 / 120, y: 250 / 120, w: 200 / 120, h: 100 / 120 },
+    ]);
   });
 
   it('adds an "After shelf reset" slide with the after photo', () => {

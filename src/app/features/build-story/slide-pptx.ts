@@ -9,7 +9,6 @@ import {
   COLORS,
   PHOTO_PLACEHOLDER,
   SlideSpec,
-  StickerKind,
 } from './slide';
 
 /** Slide pixels per inch: the 1600 px slide is 13.333 in wide (PowerPoint's 16:9 "wide" layout). */
@@ -29,7 +28,8 @@ export interface PptxImages {
   afterPhoto: string | null;
   logo: Omit<LogoImage, 'source'> | null;
   product: Omit<LogoImage, 'source'> | null;
-  stickers: Record<StickerKind, string | null>;
+  /** By sticker key. */
+  stickers: ReadonlyMap<string, string>;
 }
 
 export interface TextBox {
@@ -261,7 +261,7 @@ export function buildDeck(
   }
 
   for (const sticker of slide.stickers) {
-    const data = images.stickers[sticker.kind];
+    const data = images.stickers.get(sticker.key);
     if (data) page.image({ data, ...box(sticker.box) });
   }
 

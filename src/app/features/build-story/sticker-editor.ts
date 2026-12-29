@@ -1,36 +1,22 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { BuildStoryState } from './build-story-state';
-import { Box, SLIDE_HEIGHT, SLIDE_WIDTH, StickerKind, StickerPlacement } from './slide';
-import { MAX_STICKERS, STICKER_NAMES, stickerDataUrl } from './stickers';
+import { Box, SLIDE_HEIGHT, SLIDE_WIDTH, StickerPlacement } from './slide';
+import { StickerPicker } from './sticker-picker';
+import { MAX_STICKERS, Sticker } from './stickers';
 import { newUuid } from '../../shared/ids/uuid';
 
 const MOVE_STEP = 20;
 
-/** Stickers on the slide: add a smiley or a Christmas tree from their pictures, move and resize each, remove. */
+/** Stickers on the slide: add one from its picture, move and resize each, remove. */
 @Component({
   selector: 'sb-sticker-editor',
+  imports: [StickerPicker],
   template: `
     <div class="stickers">
       <span class="sb-field-label" id="stickers-label"
         >Stickers <span class="stickers__optional">(optional)</span></span
       >
-      <p class="sb-helper" data-testid="sticker-help">
-        Add one, then drag it anywhere on the slide.
-      </p>
-      <div class="stickers__add" role="group" aria-labelledby="stickers-label">
-        @for (option of options; track option.kind) {
-          <button
-            type="button"
-            class="stickers__option"
-            [disabled]="full()"
-            (click)="add(option.kind)"
-          >
-            <span class="sr-only">Add </span>
-            <img class="stickers__thumb" [src]="option.image" alt="" width="42" height="42" />
-            <span>{{ option.name }}</span>
-          </button>
-        }
-      </div>
+      <sb-sticker-picker aria-labelledby="stickers-label" [full]="full()" (pick)="add($event)" />
       @if (full()) {
         <p class="sb-helper" data-testid="sticker-limit">
           A slide can have up to {{ max }} stickers.
@@ -82,9 +68,11 @@ const MOVE_STEP = 20;
   styles: `
     :host {
       display: block;
+      container-type: inline-size;
     }
     .stickers {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 6px;
     }
     .stickers__optional {
@@ -93,45 +81,6 @@ const MOVE_STEP = 20;
     }
     .sb-helper {
       margin: 0;
-    }
-    .stickers__add {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 2px;
-    }
-    .stickers__option {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 9px;
-      border: 1px solid var(--control-border);
-      border-radius: var(--radius-sm);
-      background: var(--page);
-      color: var(--ink);
-      font: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .stickers__option:hover:not(:disabled) {
-      background: var(--green-tint);
-    }
-    .stickers__option:disabled {
-      cursor: default;
-      opacity: 0.55;
-    }
-    .stickers__option:focus-visible {
-      outline: 3px solid var(--focus);
-      outline-offset: 2px;
-    }
-    .stickers__thumb {
-      display: block;
-      width: 42px;
-      height: 42px;
-      padding: 4px;
-      background: var(--row);
-      box-sizing: border-box;
     }
     .stickers__list {
       display: grid;
@@ -150,7 +99,18 @@ const MOVE_STEP = 20;
       font-size: 12px;
     }
     .stickers__name {
+      min-width: 0;
       font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+    /* In a narrow panel the name gets a line of its own above the controls. */
+    @container (max-width: 420px) {
+      .stickers__item {
+        grid-template-columns: auto minmax(0, 1fr) minmax(70px, 110px) auto;
+      }
+      .stickers__name {
+        grid-column: 1 / -1;
+      }
     }
     .stickers__position {
       color: var(--muted);
@@ -197,29 +157,26 @@ export class StickerEditor {
 
   private readonly state = inject(BuildStoryState);
   protected readonly max = MAX_STICKERS;
-  protected readonly options = (['smiley', 'tree'] as const).map((kind) => ({
-    kind,
-    name: STICKER_NAMES[kind],
-    image: stickerDataUrl(kind),
-  }));
 
   protected readonly rows = computed(() =>
     this.state.inputs().stickers.map((sticker, i) => ({
       sticker,
-      name: `${STICKER_NAMES[sticker.kind]} ${i + 1}`,
+      name: `${sticker.name} ${i + 1}`,
       position: `${Math.round((sticker.x / SLIDE_WIDTH) * 100)}% across, ${Math.round((sticker.y / SLIDE_HEIGHT) * 100)}% down`,
     })),
   );
 
   protected readonly full = computed(() => this.state.inputs().stickers.length >= MAX_STICKERS);
 
-  protected add(kind: StickerKind): void {
+  protected add({ key, name, aspect }: Sticker): void {
     if (this.full()) return;
     const frame = this.frame();
     const count = this.state.inputs().stickers.length;
     const sticker: StickerPlacement = {
       id: newUuid(),
-      kind,
+      key,
+      name,
+      aspect,
       x: Math.round(frame.x + frame.w - 70 - count * 30),
       y: Math.round(frame.y + 70 + count * 30),
       size: 100,

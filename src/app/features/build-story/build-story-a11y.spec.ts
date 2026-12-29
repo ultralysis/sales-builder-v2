@@ -8,6 +8,9 @@ import {
 } from '../../../testing/open-app';
 import { openStep3 } from '../../../testing/open-step3';
 import { FakeTabappV2Client } from '../../../testing/fake-tabapp-v2-client';
+import { PROJECT_STICKERS } from '../../../testing/sample-data';
+import { of, throwError } from 'rxjs';
+import { ApiFailure } from '../../core/api/api-error';
 import { LoadedPhoto, PhotoLoader } from './photo';
 
 class FakePhotoLoader {
@@ -46,6 +49,20 @@ describe('Step 3 accessibility', () => {
       ?.click();
     await settle();
     typeInto(byLabel(root, 'What were your main challenges?'), 'Space by the till.');
+    await settle();
+    expect(describeViolations(await axeViolations(root))).toEqual([]);
+  });
+
+  it("passes the axe checks with the project's stickers, and when they could not be loaded", async () => {
+    const client = new FakeTabappV2Client();
+    client.onStickers = () => throwError(() => new ApiFailure({ kind: 'server' }));
+    const { root, settle } = await openStep3(client);
+    expect(describeViolations(await axeViolations(root))).toEqual([]);
+
+    client.onStickers = () => of({ builtIn: true, stickers: PROJECT_STICKERS });
+    buttonNamed(root, 'Try again')?.click();
+    await settle();
+    buttonNamed(root, 'Add Summer sale')?.click();
     await settle();
     expect(describeViolations(await axeViolations(root))).toEqual([]);
   });

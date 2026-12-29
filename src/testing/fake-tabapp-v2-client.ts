@@ -5,6 +5,7 @@ import {
   LevelItemsResult,
   ProjectConfig,
   SaveStoryResult,
+  StickersResult,
   StorySave,
   StoresQuery,
   StoresResult,
@@ -32,13 +33,14 @@ export interface StoresCall {
  * Each handler can be replaced per test; calls are recorded.
  */
 export class FakeTabappV2Client
-  implements Pick<TabappV2Client, 'projectConfig' | 'territories' | 'stores' | 'storeWeeks' | 'levelItems' | 'saveStory'>
+  implements Pick<TabappV2Client, 'projectConfig' | 'territories' | 'stores' | 'storeWeeks' | 'levelItems' | 'stickers' | 'saveStory'>
 {
   readonly configCalls: string[] = [];
   readonly territoryCalls: string[] = [];
   readonly storeCalls: StoresCall[] = [];
   readonly weekCalls: { projectId: string; query: StoreWeeksQuery }[] = [];
   readonly itemCalls: { projectId: string; query: LevelItemsQuery }[] = [];
+  readonly stickerCalls: string[] = [];
   readonly saveCalls: { projectId: string; story: StorySave; storyId: string; revision: number }[] = [];
 
   onProjectConfig: (projectId: string) => Observable<ProjectConfig> = () => of(TERRITORY_CONFIG);
@@ -55,6 +57,9 @@ export class FakeTabappV2Client
   /** Every level of every store lists the sample brands. */
   onLevelItems: (projectId: string, query: LevelItemsQuery) => Observable<LevelItemsResult> = () =>
     of({ items: sampleBrandItems() });
+
+  /** The built-in stickers and no uploads. */
+  onStickers: (projectId: string) => Observable<StickersResult> = () => of({ builtIn: true, stickers: [] });
 
   /** Saves succeed and answer the revision sent. */
   onSaveStory: (projectId: string, story: StorySave, storyId: string, revision: number) => Observable<SaveStoryResult> = (
@@ -87,6 +92,11 @@ export class FakeTabappV2Client
   levelItems(projectId: string, query: LevelItemsQuery): Observable<LevelItemsResult> {
     this.itemCalls.push({ projectId, query });
     return this.onLevelItems(projectId, query);
+  }
+
+  stickers(projectId: string): Observable<StickersResult> {
+    this.stickerCalls.push(projectId);
+    return this.onStickers(projectId);
   }
 
   saveStory(projectId: string, story: StorySave, storyId: string, revision: number): Observable<SaveStoryResult> {

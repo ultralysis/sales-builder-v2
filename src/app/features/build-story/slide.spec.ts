@@ -213,16 +213,36 @@ describe('buildSlide', () => {
     expect(slide.cards.map((c) => c.value)).toEqual(['n/a', 'n/a']);
   });
 
-  it('places stickers centred on their position', () => {
+  const stickerBox = (aspect: number, size: number) =>
+    buildSlide(
+      FACTS,
+      inputs({ stickers: [{ id: 's1', key: 'any', name: 'Any', aspect, x: 400, y: 300, size }] }),
+      measure,
+    ).stickers[0].box;
+
+  it('places stickers centred on their position, with their key and name', () => {
+    const smiley = { id: 's1', key: 'smiley', name: 'Smiley', aspect: 10 / 9 };
     const slide = buildSlide(
       FACTS,
-      inputs({ stickers: [{ id: 's1', kind: 'smiley', x: 400, y: 300, size: 100 }] }),
+      inputs({ stickers: [{ ...smiley, x: 400, y: 300, size: 100 }] }),
       measure,
     );
 
     expect(slide.stickers).toEqual([
-      { id: 's1', kind: 'smiley', box: { x: 350, y: 255, w: 100, h: 90 } },
+      { id: 's1', key: 'smiley', name: 'Smiley', box: { x: 350, y: 255, w: 100, h: 90 } },
     ]);
+  });
+
+  it('draws a wide or tall sticker whole and unstretched inside the square of its size', () => {
+    expect(stickerBox(500 / 250, 200)).toEqual({ x: 300, y: 250, w: 200, h: 100 });
+    expect(stickerBox(250 / 500, 200)).toEqual({ x: 350, y: 200, w: 100, h: 200 });
+  });
+
+  it('keeps the built-in boxes at every size: 10:9 is 0.9 high, 1:1 is square', () => {
+    expect(stickerBox(10 / 9, 60)).toEqual({ x: 370, y: 273, w: 60, h: 54 });
+    expect(stickerBox(10 / 9, 70)).toEqual({ x: 365, y: 269, w: 70, h: 63 });
+    expect(stickerBox(10 / 9, 240)).toEqual({ x: 280, y: 192, w: 240, h: 216 });
+    expect(stickerBox(1, 130)).toEqual({ x: 335, y: 235, w: 130, h: 130 });
   });
 });
 

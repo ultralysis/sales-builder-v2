@@ -1,6 +1,6 @@
 /**
  * A stand-in for a canvas and its 2D context in tests (jsdom draws nothing): records the texts
- * drawn and the fill styles, and measures text as half the font size per character.
+ * and images drawn and the fill styles, and measures text as half the font size per character.
  */
 export class RecordingContext {
   readonly texts: string[] = [];
@@ -10,6 +10,8 @@ export class RecordingContext {
   readonly textPlaces = new Map<string, { x: number; y: number; align: CanvasTextAlign }>();
   /** The fill style of each filled rectangle, in drawing order. */
   readonly rectFills: string[] = [];
+  /** The box each image was drawn in, in drawing order. */
+  readonly images: { source: unknown; box: number[] }[] = [];
   readonly calls: string[] = [];
   font = '10px sans-serif';
   fillStyle: string | CanvasGradient | CanvasPattern = '#000';
@@ -31,8 +33,9 @@ export class RecordingContext {
     const size = Number(/(\d+(?:\.\d+)?)px/.exec(this.font)?.[1] ?? 10);
     return { width: text.length * size * 0.5 } as TextMetrics;
   }
-  drawImage(): void {
+  drawImage(source: unknown, ...box: number[]): void {
     this.calls.push('drawImage');
+    this.images.push({ source, box });
   }
   fillRect(): void {
     this.calls.push('fillRect');

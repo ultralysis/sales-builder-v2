@@ -209,9 +209,11 @@
             </p>
           </details>
 
-          <div class="block">
-            <sb-sticker-editor [frame]="slide.photo" />
-          </div>
+          @if (showsStickers()) {
+            <div class="block">
+              <sb-sticker-editor [frame]="slide.photo" />
+            </div>
+          }
 
           <div class="block">
             <span class="block__label">Slide options</span>

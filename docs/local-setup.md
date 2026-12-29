@@ -63,6 +63,19 @@ It creates the table when it is missing and adds the date columns of 2026-12-24 
 Stories keep their details and private feedback; photos and slide images stay on the tablet.
 Until the table exists, downloads still work and Step 3 says the story was not saved.
 
+### The stickers table
+
+Administrators upload a project's stickers in project-manager, under Sales Builder V2 Settings > Stickers.
+The images are stored in `project_manager.sales_builder_v2_stickers`, created by `setup/sales-builder-v2-stickers.sql`:
+
+```
+mysql -h 127.0.0.1 -u <user> -p < setup/sales-builder-v2-stickers.sql
+```
+
+It only creates the table when it is missing, so running it again changes nothing.
+Until the table exists, the Stickers section names this script and Step 3 offers its built-in stickers.
+Servers that share a database show the same stickers; a server with its own Redis shows a change made elsewhere after its Flush Cache.
+
 ## 3. Open the project from the portal
 
 Sign in at `http://ult.loc/secure/`, choose Ferrero UK, and open "Ferrero Sales Builder V2".
@@ -119,3 +132,4 @@ The proxy refuses live hosts.
 6. Open "Sales Builder V2 Settings" and check that every setup item is ready, then set territory, store search and the store name.
 7. Run `setup/sales-builder-v2-stories.sql` on the server's database, so Step 3 can save stories.
    Run it again on a server that already has the table before deploying a `comphp` that writes new columns.
+8. Run `setup/sales-builder-v2-stickers.sql` on the server's database, so stickers can be uploaded.

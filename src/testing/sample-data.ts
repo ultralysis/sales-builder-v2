@@ -2,6 +2,7 @@ import {
   Customer,
   LevelItem,
   ProjectConfig,
+  ProjectSticker,
   Store,
   WeekSales,
 } from '../app/core/api/tabapp-v2.types';
@@ -171,3 +172,23 @@ export function sampleBrandItems(): LevelItem[] {
     };
   });
 }
+
+/** A project's uploaded stickers as Stickers returns them, by name; "Summer sale" is wide. */
+export const PROJECT_STICKERS: ProjectSticker[] = [
+  {
+    id: 9,
+    name: 'Easter egg',
+    width: 300,
+    height: 300,
+    image:
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4v4rhPwAG/gKp3Pb2hwAAAABJRU5ErkJggg==',
+  },
+  {
+    id: 4,
+    name: 'Summer sale',
+    width: 500,
+    height: 250,
+    image:
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR42mN4pmHzH4QBFDsEk5POdX4AAAAASUVORK5CYII=',
+  },
+];

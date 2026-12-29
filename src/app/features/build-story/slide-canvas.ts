@@ -11,7 +11,6 @@ import {
   SLIDE_WIDTH,
   SlideChart,
   SlideSpec,
-  StickerKind,
 } from './slide';
 import { formatMoney } from '../find-uplift/format';
 import { LogoImage } from './logo';
@@ -23,7 +22,8 @@ export interface SlideImages {
   logo: Omit<LogoImage, 'data'> | null;
   /** The optional product photo. */
   product: Omit<LogoImage, 'data'> | null;
-  stickers: Record<StickerKind, CanvasImageSource | null>;
+  /** By sticker key; a sticker is drawn once its picture is here. */
+  stickers: ReadonlyMap<string, CanvasImageSource>;
 }
 
 /** Type size of the customer's name when it stands in for the logo. */
@@ -130,8 +130,9 @@ export function drawSlide(
     c.drawImage(images.product.source, box.x, box.y, box.w, box.h);
   }
 
+  c.imageSmoothingQuality = 'high';
   for (const sticker of slide.stickers) {
-    const image = images.stickers[sticker.kind];
+    const image = images.stickers.get(sticker.key);
     if (image) c.drawImage(image, sticker.box.x, sticker.box.y, sticker.box.w, sticker.box.h);
   }
   c.restore();

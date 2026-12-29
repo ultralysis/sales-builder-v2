@@ -311,6 +311,26 @@ describe('TabappV2Client with a redirecting backend', () => {
     expect(await result).toEqual({ items });
   });
 
+  it("requests the project's stickers and gives them in the order sent", async () => {
+    const { client, http } = setUp();
+    const result = firstValueFrom(client.stickers(PROJECT));
+
+    const req = http.expectOne(() => true);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.urlWithParams).toBe(
+      '/comphp/index.php?destination=tabappv2%5CStickers&projectType=sales-builder&v=v4' +
+        '&projectID=MHJzNTM3TVkvblFk%2BOjq3EXO84yUmml/DViFzcQlr==',
+    );
+    const image = 'data:image/png;base64,UE5H';
+    const stickers = [
+      { id: 9, name: 'Easter egg', width: 300, height: 300, image },
+      { id: 4, name: 'Summer sale', width: 500, height: 250, image },
+    ];
+    req.flush(JSON.stringify({ ok: true, data: { builtIn: false, stickers } }));
+
+    expect(await result).toEqual({ builtIn: false, stickers });
+  });
+
   it('saves a story by POST with a JSON body, the story ID and revision in the URL', async () => {
     const { client, http } = setUp();
     const story = { customer: 2, store: '4740', headline: 'Up 54%' } as unknown as Parameters<
